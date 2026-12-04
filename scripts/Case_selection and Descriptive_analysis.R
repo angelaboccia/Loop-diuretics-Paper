@@ -229,6 +229,32 @@ event_arr <- setdiff(unique(unlist(flatten(SMQs_selected_A))), exclude_arr)
 # list_pt <- data.frame(event_arr)
 # write_xlsx(list_pt, paste0(path, "list_pt_ARR.xlsx"))
 
+
+# da escludere (rossi di igor)
+# Atrial conduction time prolongation
+# Atrial parasystole
+# Atrioventricular block first degree
+# Atrioventricular node dispersion
+# Bifascicular block
+# Bundle branch block
+# Bundle branch block left
+# Bundle branch block right
+# Defect conduction intraventricular
+# Ectopic atrial rhythm
+# Electrocardiogram U wave inversion
+# Electrocardiogram U wave present
+# Extrasystoles
+# Fascicular block
+# Junctional ectopic tachycardia
+# Parasystole
+# Rebound tachycardia
+# Supraventricular extrasystoles
+# Ventricular extrasystoles
+# Ventricular hyperexcitability
+# Ventricular parasystole
+# Withdrawal arrhythmia
+
+
 ### Acute renal failure -----
 filter_SMQ_ren <- as.list(smqs_broad$`Acute renal failure (SMQ)`)
 
