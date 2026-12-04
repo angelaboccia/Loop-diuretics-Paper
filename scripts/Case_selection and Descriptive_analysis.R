@@ -199,6 +199,30 @@ cerebro      <- as.list(grep("cerebro", filter_SMQ_arr, value = TRUE))
 rebound      <- as.list(grep("rebound", filter_SMQ_arr, value = TRUE))
 sinus        <- as.list(grep("respiratory sinus arrh", filter_SMQ_arr, value = TRUE))
 
+# da escludere (rossi di igor)
+# Atrial conduction time prolongation
+# Atrial parasystole
+# Atrioventricular block first degree
+# Atrioventricular node dispersion
+# Bifascicular block
+# Bundle branch block
+# Bundle branch block left
+# Bundle branch block right
+# Defect conduction intraventricular
+# Ectopic atrial rhythm
+# Electrocardiogram U wave inversion
+# Electrocardiogram U wave present
+# Extrasystoles
+# Fascicular block
+# Junctional ectopic tachycardia
+# Parasystole
+# Rebound tachycardia
+# Supraventricular extrasystoles
+# Ventricular extrasystoles
+# Ventricular hyperexcitability
+# Ventricular parasystole
+# Withdrawal arrhythmia
+
 exclude_arr <- list(palpitations, heart_rate, ecg, loc, sync, foetal, neonatal, reflex, cerebro, rebound, sinus)
 
 # include
@@ -243,6 +267,9 @@ kidney <- as.list(grep("kidney injury molec", filter_SMQ_ren, value = TRUE))
 NGAL <- as.list(grep("neutrophil", filter_SMQ_ren, value = TRUE))
 
 exclude_ren <- list(prote, albume, NGAL, crystal, transplant, nutrition, kidney)
+
+# da escludere (rosso di igor)
+# Haemofiltration
 
 # include
 blood_creatinine_increased            <- as.list(grep("blood creatinine increased", filter_SMQ_ren, value = TRUE))
