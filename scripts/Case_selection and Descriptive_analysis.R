@@ -184,34 +184,7 @@ smqs_narrow <- extractSMQ(Narrow = TRUE)
 
 ## Cardiac arrhythmias ---------------------------------------------------------
 # Broad extraction with exclusions ---------------------------------------------
-filter_SMQ_arr <- as.list(smqs_broad$`Cardiac arrhythmias (SMQ)`)
-
-# exclude
-palpitations <- as.list(grep("palpitation", filter_SMQ_arr, value = TRUE))
-heart_rate   <- as.list(grep("heart rate", filter_SMQ_arr, value = TRUE)[1:3])
-ecg          <- as.list(grep("electro", filter_SMQ_arr, value = TRUE))
-loc          <- as.list(grep("loss of", filter_SMQ_arr, value = TRUE))
-sync         <- as.list(grep("syncope", filter_SMQ_arr, value = TRUE))
-foetal       <- as.list(grep("foetal", filter_SMQ_arr, value = TRUE))
-neonatal     <- as.list(grep("neonatal", filter_SMQ_arr, value = TRUE))
-reflex       <- as.list(grep("reflex", filter_SMQ_arr, value = TRUE))
-cerebro      <- as.list(grep("cerebro", filter_SMQ_arr, value = TRUE))
-rebound      <- as.list(grep("rebound", filter_SMQ_arr, value = TRUE))
-sinus        <- as.list(grep("respiratory sinus arrh", filter_SMQ_arr, value = TRUE))
-
-exclude_arr <- list(palpitations, heart_rate, ecg, loc, sync, foetal, neonatal, reflex, cerebro, rebound, sinus)
-
-# include
-bradycardia              <- as.list(grep("bradycardia", filter_SMQ_arr, value = TRUE)[1])
-cardiac_arrest           <- as.list(grep("cardiac arrest", filter_SMQ_arr, value = TRUE)[1])
-cardiorespiratory_arrest <- as.list(grep("cardio-respiratory arrest", filter_SMQ_arr, value = TRUE)[1])
-sudden_death             <- as.list(grep("sudden death", filter_SMQ_arr, value = TRUE))
-cardiac_death            <- as.list(grep("cardiac death", filter_SMQ_arr, value = TRUE))
-tachycardia              <- as.list(grep("tachycardia", filter_SMQ_arr, value = TRUE)[c(2,3)])
-
-include_arr <- list(bradycardia, cardiac_arrest, cardiorespiratory_arrest, sudden_death, cardiac_death, tachycardia)
-
-SMQs_selected_A_broad <- list("arrhythmias broad" = as.list(include_arr))
+SMQs_selected_A_broad <- as.list(smqs_broad$`Cardiac arrhythmias (SMQ)`)
 
 # Narrow SMQ extraction 
 SMQs_selected_A_narrow <- list("arrhythmias narrow"                      = as.list(smqs_narrow[["Cardiac arrhythmias (SMQ)"]]),
@@ -224,79 +197,44 @@ SMQs_selected_A_narrow <- list("arrhythmias narrow"                      = as.li
                                "QT prolongation"                         = as.list(smqs_narrow[["Torsade de pointes/QT prolongation (SMQ)"]]))
 
 SMQs_selected_A <- c(SMQs_selected_A_broad, SMQs_selected_A_narrow)
+
+# exclude
+#da escludere (rossi di igor)
+pt_excluded <- setdiff(SMQs_selected_A, c(
+  "atrial conduction time prolongation",
+  "atrial parasystole",
+  "atrioventricular block first degree",
+  "atrioventricular node dispersion",
+  "bifascicular block",
+  "bundle branch block",
+  "bundle branch block left",
+  "bundle branch block right",
+  "defect conduction intraventricular",
+  "ectopic atrial rhythm",
+  "electrocardiogram U wave inversion",
+  "electrocardiogram U wave present",
+  "extrasystoles",
+  "fascicular block",
+  "junctional ectopic tachycardia",
+  "parasystole",
+  "rebound tachycardia",
+  "supraventricular extrasystoles",
+  "ventricular extrasystoles",
+  "ventricular hyperexcitability",
+  "ventricular parasystole",
+  "withdrawal arrhythmia"
+))
+exclude_arr <- list(pt_excluded)
 event_arr <- setdiff(unique(unlist(flatten(SMQs_selected_A))), exclude_arr)
 
-# list_pt <- data.frame(event_arr)
-# write_xlsx(list_pt, paste0(path, "list_pt_ARR.xlsx"))
-
-
-# da escludere (rossi di igor)
-# Atrial conduction time prolongation
-# Atrial parasystole
-# Atrioventricular block first degree
-# Atrioventricular node dispersion
-# Bifascicular block
-# Bundle branch block
-# Bundle branch block left
-# Bundle branch block right
-# Defect conduction intraventricular
-# Ectopic atrial rhythm
-# Electrocardiogram U wave inversion
-# Electrocardiogram U wave present
-# Extrasystoles
-# Fascicular block
-# Junctional ectopic tachycardia
-# Parasystole
-# Rebound tachycardia
-# Supraventricular extrasystoles
-# Ventricular extrasystoles
-# Ventricular hyperexcitability
-# Ventricular parasystole
-# Withdrawal arrhythmia
-
-
 ### Acute renal failure -----
-filter_SMQ_ren <- as.list(smqs_broad$`Acute renal failure (SMQ)`)
-
-#### Broad extraction with exclusions -----
-# exclude
-prote <- as.list(grep("protein", filter_SMQ_ren, value = TRUE))
-albume <- as.list(grep("albumin", filter_SMQ_ren, value = TRUE))
-crystal <- as.list(grep("crystal", filter_SMQ_ren, value = TRUE))
-transplant <- as.list(grep("transplant", filter_SMQ_ren, value = TRUE))
-nutrition <- as.list(grep("nutrition", filter_SMQ_ren, value = TRUE))
-kidney <- as.list(grep("kidney injury molec", filter_SMQ_ren, value = TRUE))
-NGAL <- as.list(grep("neutrophil", filter_SMQ_ren, value = TRUE))
-
-exclude_ren <- list(prote, albume, NGAL, crystal, transplant, nutrition, kidney)
-
-# include
-blood_creatinine_increased            <- as.list(grep("blood creatinine increased", filter_SMQ_ren, value = TRUE))
-blood_creatinine_abnormal             <- as.list(grep("blood creatinine abnormal", filter_SMQ_ren, value = TRUE))
-glomerular_filtration_rate_decreased  <- as.list(grep("glomerular filtration rate decreased", filter_SMQ_ren, value = TRUE))
-glomerular_filtration_rate_abnormal   <- as.list(grep("glomerular filtration rate abnormal", filter_SMQ_ren, value = TRUE))
-blood_urea_increased                  <- as.list(grep("blood urea increased", filter_SMQ_ren, value = TRUE))
-blood_urea_abnormal                   <- as.list(grep("blood urea abnormal", filter_SMQ_ren, value = TRUE))
-creatinine_ratio_increased            <- as.list(grep("creatinine ratio increased", filter_SMQ_ren, value = TRUE))
-urine_output_decreased                <- as.list(grep("urine output decreased", filter_SMQ_ren, value = TRUE))
-renal_tubular_necrosis                <- as.list(grep("renal tubular necrosis", filter_SMQ_ren, value = TRUE))
-renal_tubular_dysfunction             <- as.list(grep("renal tubular dysfunction", filter_SMQ_ren, value = TRUE))
-renal_tubular_injury                  <- as.list(grep("renal tubular injury", filter_SMQ_ren, value = TRUE))
-nephritis                             <- as.list(grep("nephritis", filter_SMQ_ren, value = TRUE))
-
-include_ren <- list(blood_creatinine_increased, blood_creatinine_abnormal, glomerular_filtration_rate_decreased, 
-                    glomerular_filtration_rate_abnormal, blood_urea_increased, blood_urea_abnormal, 
-                    creatinine_ratio_increased, urine_output_decreased, renal_tubular_necrosis, 
-                    renal_tubular_dysfunction, renal_tubular_injury, nephritis)
+SMQs_broad_ren <- as.list(smqs_broad$`Acute renal failure (SMQ)`)
 
 #### Narrow SMQ extraction -----
-SMQs_selected_B <- list("renal failure broad" = as.list(include_ren),
+SMQs_selected_B <- list("renal failure broad" = as.list(SMQs_broad_ren),
                         "renal failure narrow" = as.list(smqs_narrow[["Acute renal failure (SMQ)"]]))
-
-event_ren       <- setdiff(unique(unlist(flatten(SMQs_selected_B))), exclude_ren)
-
-#list_pt <- data.frame(event_ren)
-#write_xlsx(list_pt, paste0(path, "list_pt_REN.xlsx"))
+haemofiltration <- "haemofiltration"
+event_ren       <- setdiff(unique(unlist(flatten(SMQs_selected_B))), haemofiltration)
 
 ### Syncope -----
 SMQs_selected_C <- list("syncope" = as.list(c("syncope", 
@@ -308,8 +246,6 @@ SMQs_selected_C <- list("syncope" = as.list(c("syncope",
                                             "circulatory collapse")))
 
 event_syn       <- unique(unlist(flatten(SMQs_selected_C)))
-#list_pt <- data.frame(event_syn)
-#write_xlsx(list_pt, paste0(path, "list_pt_syn.xlsx"))
 
 all_pt <- unique(c(event_arr, event_ren, event_syn))
 
