@@ -301,12 +301,7 @@ omega_df_sglt_diur <- run_omega_by_availability(
 writexl::write_xlsx(omega_df_sglt_diur, paste0("Omega_sglt_diur.xlsx"))
 
 # All df in one .xlsx file, one per sheet
-all_omega_dfs <- list("ACEi + Diuretics" = omega_df_ace_diur,
-                      "ARB + Diuretics" = omega_df_arb_diur,
-                      "ARNI + Diuretics" = omega_df_arni_diur,
-                      "Beta-blockers + Diuretics" = omega_df_beta_diur,
-                      "MRA + Diuretics" = omega_df_mra_diur,
-                      "SGLT-2 + Diuretics" = omega_df_sglt_diur)
+all_omega_dfs <- list("ACEi + Diuretics" = omega_df_ace_diur)
 
 writexl::write_xlsx(all_omega_dfs, paste0("Omega_all.xlsx"))
 
@@ -371,6 +366,4 @@ plots <- list(ace = p_omega_ace, arb = p_omega_arb,
               arni = p_omega_arni, beta = p_omega_beta,
               mra = p_omega_mra, sglt = p_omega_sglt)
 
-invisible(mapply(function(p, n) ggplot2::ggsave(paste0("Omegas/Omega_", n, ".png"),
-                                                p, width = 12, height = 5, dpi = 300),
-                 plots, names(plots)))
+invisible(mapply(function(p, n) ggplot2::ggsave(paste0("Omegas/Omega_", n, ".png"), p, width = 12, height = 5, dpi = 300), plots, names(plots)))
