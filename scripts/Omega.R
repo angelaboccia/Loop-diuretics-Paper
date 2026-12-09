@@ -303,7 +303,12 @@ omega_df_sglt_diur <- run_omega_by_availability(
 writexl::write_xlsx(omega_df_sglt_diur, paste0("Omega_sglt_diur.xlsx"))
 
 # All df in one .xlsx file, one per sheet
-all_omega_dfs <- list("ACEi + Diuretics" = omega_df_ace_diur)
+all_omega_dfs <- list("ACEi + Diuretics" = omega_df_ace_diur,
+                      "ARNi + Diuretics" = omega_df_arni_diur,
+                      "ARB + Diuretics" = omega_df_arb_diur,
+                      "Beta-blockers + Diuretics" = omega_df_beta_diur,
+                      "MRA + Diuretics" = omega_df_mra_diur,
+                      "SGLT-2 + Diuretics" = omega_df_sglt_diur )
 
 writexl::write_xlsx(all_omega_dfs, paste0("Omega_all.xlsx"))
 
