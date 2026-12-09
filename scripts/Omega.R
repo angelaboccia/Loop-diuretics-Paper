@@ -109,14 +109,16 @@ render_forest_omega <- function(
   omega_df[, lower  := omega_lower]
   omega_df[, upper  := omega_upper]
   
+  vals <- omega_df[[nested]]
+  
   omega_df[, nested_plot :=
              factor(
-               get(nested),
+               vals,
                levels = c("Full dataset", "Cardiac failure Indication")
              )
   ]
   
-  omega_df[, (row) := factor(get(row), levels = rev(levs_row))]
+  omega_df[[row]] <- factor(omega_df[[row]], levels = rev(levs_row))
   
   omega_df[, Significance :=
              factor(
@@ -366,4 +368,4 @@ plots <- list(ace = p_omega_ace, arb = p_omega_arb,
               arni = p_omega_arni, beta = p_omega_beta,
               mra = p_omega_mra, sglt = p_omega_sglt)
 
-invisible(mapply(function(p, n) ggplot2::ggsave(paste0("Omegas/Omega_", n, ".png"), p, width = 12, height = 5, dpi = 300), plots, names(plots)))
+invisible(mapply(function(p, n) ggplot2::ggsave(paste0("Omegas/Omega_", n, ".png"), p, width = 18, height = 11, dpi = 300), plots, names(plots)))
