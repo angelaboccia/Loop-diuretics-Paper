@@ -3,3 +3,7 @@
 .RData
 .Ruserdata
 .positai
+.rds
+
+data/
+external_sources/

@@ -17,7 +17,7 @@ library(tidyverse)
 library(patchwork)
 library(data.table)
 
-## Data ------------------------------------------------------------------------
+# Data ------------------------------------------------------------------------
 # setup_DiAna("25Q3") # only if you don't have 25Q3 FAERS data yet.
 
 # import data
@@ -51,7 +51,7 @@ Indi <- Indi[primaryid %in% Demo$primaryid]
 Outc <- Outc[primaryid %in% Demo$primaryid]
 Ther <- Ther[primaryid %in% Demo$primaryid]
 
-## Cases selection -------------------------------------------------------------
+# Cases selection -------------------------------------------------------------
 # Heart failure indication -----------------------------------------------------
 smqs <- extractSMQ(Narrow = FALSE)
 SMQs_selected <- list("cardiac failure" = as.list(smqs[["Cardiac failure (SMQ)"]]))
