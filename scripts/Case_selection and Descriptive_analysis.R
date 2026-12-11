@@ -242,7 +242,6 @@ SMQs_selected_C <- list("syncope" = as.list(c("syncope",
                                             "loss of consciousness", 
                                             "orthostatic hypotension", 
                                             "blood pressure orthostatic decreased", 
-                                            "postural orthostatic tachycardia syndrome",
                                             "circulatory collapse")))
 
 event_syn       <- unique(unlist(flatten(SMQs_selected_C)))
@@ -253,15 +252,14 @@ event_syn_final <- setdiff(event_syn, c(event_arr, event_ren))
 
 all_pt <- unique(c(event_arr_final, event_ren_final, event_syn_final))
 
-#######
-writexl::write_xlsx(
-  list(
-    "ARR" = data.frame(Term = unlist(event_arr_final)),
-    "REN" = data.frame(Term = unlist(event_ren_final)),
-    "SYN" = data.frame(Term = unlist(event_syn_final))
-  ),
-  path = "pt_definitivi_2.xlsx"
-)
+# writexl::write_xlsx(
+#   list(
+#     "ARR" = data.frame(Term = unlist(event_arr_final)),
+#     "REN" = data.frame(Term = unlist(event_ren_final)),
+#     "SYN" = data.frame(Term = unlist(event_syn_final))
+#   ),
+#   path = "pt_definitivi_2.xlsx"
+# )
 
 # Raw
 temp         <- left_join(Reac[primaryid %in% pids_diuretic_GDMT], 
@@ -399,15 +397,14 @@ summary_counts_indi <- data.table(
         sum(class_counts_indi$n_classes > 4)))[
           , percentage := round((N / total_patients_indi) * 100, 2)]
 
-
-write_xlsx(combo_counts, paste0(path,"combo_classes_frequencies.xlsx"))
-write_xlsx(combo_counts_indi, paste0(path, "combo_classes_frequencies_indi.xlsx"))
-write_xlsx(GDMT_combinations, paste0(path, "GDMT_combinations_with_diuretics.xlsx"))
-write_xlsx(GDMT_combinations_indi, paste0(path, "GDMT_combinations_with_diuretics_indi.xlsx"))
-write_xlsx(concomitant_perc, paste0(path, "diuretic_concomitant_GDMT_substances.xlsx"))
-write_xlsx(concomitant_perc_indi, paste0(path, "diuretic_concomitant_GDMT_substances_indi.xlsx"))
-write_xlsx(summary_counts, paste0(path, "diuretic_number_GDMT_classes.xlsx"))
-write_xlsx(summary_counts_indi, paste0(path, "diuretic_number_GDMT_classes_indi.xlsx"))
+# write_xlsx(combo_counts, paste0(path,"combo_classes_frequencies.xlsx"))
+# write_xlsx(combo_counts_indi, paste0(path, "combo_classes_frequencies_indi.xlsx"))
+# write_xlsx(GDMT_combinations, paste0(path, "GDMT_combinations_with_diuretics.xlsx"))
+# write_xlsx(GDMT_combinations_indi, paste0(path, "GDMT_combinations_with_diuretics_indi.xlsx"))
+# write_xlsx(concomitant_perc, paste0(path, "diuretic_concomitant_GDMT_substances.xlsx"))
+# write_xlsx(concomitant_perc_indi, paste0(path, "diuretic_concomitant_GDMT_substances_indi.xlsx"))
+# write_xlsx(summary_counts, paste0(path, "diuretic_number_GDMT_classes.xlsx"))
+# write_xlsx(summary_counts_indi, paste0(path, "diuretic_number_GDMT_classes_indi.xlsx"))
 
 # Reports with at least one selected event ----
 report_selected_events_indi <- unique(Reac[primaryid %in% pids_diuretic_GDMT_indi & pt %in% all_pt]$primaryid)
@@ -416,15 +413,15 @@ report_selected_events_indi <- unique(Reac[primaryid %in% pids_diuretic_GDMT_ind
 Reac_temp_indi <- copy(Reac)
 Reac_temp_indi <- Reac_temp_indi[primaryid %in% pids_diuretic_GDMT_indi]
 
-Reac_temp_indi[pt %in% event_arr, event := "Cardiac Arrhythmias"]
-Reac_temp_indi[pt %in% event_ren, event := "Acute renal failure"]
-Reac_temp_indi[pt %in% event_syn, event := "Syncope"]
+Reac_temp_indi[pt %in% event_arr_final, event := "Cardiac Arrhythmias"]
+Reac_temp_indi[pt %in% event_ren_final, event := "Acute renal failure"]
+Reac_temp_indi[pt %in% event_syn_final, event := "Syncope"]
 
 all_reac <- c("Cardiac Arrhythmias", "Acute renal failure", "Syncope")
 Reac_temp_indi[is.na(event) | event %notin% all_reac, event := "Other event"]
-report_arr <- unique(Reac[primaryid %in% pids_diuretic_GDMT_indi & pt %in% event_arr]$primaryid)
-report_ren <- unique(Reac[primaryid %in% pids_diuretic_GDMT_indi & pt %in% event_ren]$primaryid)
-report_syn <- unique(Reac[primaryid %in% pids_diuretic_GDMT_indi & pt %in% event_syn]$primaryid)
+report_arr <- unique(Reac[primaryid %in% pids_diuretic_GDMT_indi & pt %in% event_arr_final]$primaryid)
+report_ren <- unique(Reac[primaryid %in% pids_diuretic_GDMT_indi & pt %in% event_ren_final]$primaryid)
+report_syn <- unique(Reac[primaryid %in% pids_diuretic_GDMT_indi & pt %in% event_syn_final]$primaryid)
 
 ## Dataset with demographic, reaction and drug information ----
 temp_indi <- left_join(Demo[primaryid %in% pids_diuretic_GDMT_indi], Reac_temp_indi, by = "primaryid")
@@ -449,14 +446,14 @@ df_events <- data.table(
 
 ## Frequencies for reactions ----
 # Raw
-pids_AR  <- unique(Reac[pt %in% event_arr]$primaryid)
-pids_REN <- unique(Reac[pt %in% event_ren]$primaryid)
-pids_SYN <- unique(Reac[pt %in% event_syn]$primaryid)
+pids_AR  <- unique(Reac[pt %in% event_arr_final]$primaryid)
+pids_REN <- unique(Reac[pt %in% event_ren_final]$primaryid)
+pids_SYN <- unique(Reac[pt %in% event_syn_final]$primaryid)
 
 # Indi
-pids_AR_indi  <- unique(Reac[primaryid %in% pids_indi & pt %in% event_arr]$primaryid)
-pids_REN_indi <- unique(Reac[primaryid %in% pids_indi & pt %in% event_ren]$primaryid)
-pids_SYN_indi <- unique(Reac[primaryid %in% pids_indi & pt %in% event_syn]$primaryid)
+pids_AR_indi  <- unique(Reac[primaryid %in% pids_indi & pt %in% event_arr_final]$primaryid)
+pids_REN_indi <- unique(Reac[primaryid %in% pids_indi & pt %in% event_ren_final]$primaryid)
+pids_SYN_indi <- unique(Reac[primaryid %in% pids_indi & pt %in% event_syn_final]$primaryid)
 
 n_reports      <- uniqueN(Reac$primaryid)
 n_reports_indi <- uniqueN(Reac[primaryid %in% pids_indi]$primaryid)
@@ -602,9 +599,9 @@ pids_GDMT_indi_    <- setdiff(pids_GDMT_indi, pids_diuretic_GDMT_indi)
 Reac_temp_indi2 <- copy(Reac)
 Reac_temp_indi2 <- Reac_temp_indi2[primaryid %in% pids_indi]
 
-Reac_temp_indi2[pt %in% event_arr, event := "Cardiac Arrhythmias"]
-Reac_temp_indi2[pt %in% event_ren, event := "Acute renal failure"]
-Reac_temp_indi2[pt %in% event_syn, event := "Syncope"]
+Reac_temp_indi2[pt %in% event_arr_final, event := "Cardiac Arrhythmias"]
+Reac_temp_indi2[pt %in% event_ren_final, event := "Acute renal failure"]
+Reac_temp_indi2[pt %in% event_syn_final, event := "Syncope"]
 
 # Trend datasets -----
 get_year_counts <- function(pids, label) {
