@@ -81,6 +81,12 @@ run_omega_by_availability <- function(drug1_selected, drug2_selected,
     out <- data.table::rbindlist(list(out, df), fill = TRUE)
   }
   
+  alpha_bonf <- .05 / (length(drug1_selected) * length(drug2_selected) * length(reac_selected))
+  out[, omega_lower := log2(stats::qgamma(alpha_bonf / 2, shape = n111 + .5, rate = E111 + .5))]
+  out[, omega_upper := log2(stats::qgamma(1 - alpha_bonf / 2, shape = n111 + .5, rate = E111 + .5))]
+  out[, label_omega := paste0(round(omega, 2), " (", round(omega_lower, 2), "; ", round(omega_upper, 2), ") [", n111, "]")]
+  out[, omega_signal := factor(ifelse(n111 < 3, "not enough cases", ifelse(omega_lower > 0, "SDR", "no SDR")),
+                               levels = c("not enough cases", "no SDR", "SDR"), ordered = TRUE)]
   return(out)
 }
 

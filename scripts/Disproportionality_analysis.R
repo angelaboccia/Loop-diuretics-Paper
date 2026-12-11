@@ -98,7 +98,7 @@ restrictions_c <- list(
 )
 
 ## DPAs -----
-add_dpa_bonferroni <- function(disproportionality_df, index = "IC", group = "nested") {
+add_dpa_bonferroni <- function(disproportionality_df, index = "IC", group = "nested", m = NULL) {
   
   df <- copy(disproportionality_df)
   lower_col <- paste0(index, "_lower")
@@ -106,18 +106,24 @@ add_dpa_bonferroni <- function(disproportionality_df, index = "IC", group = "nes
   median_col <- paste0(index, "_median")
   threshold <- ifelse(index == "IC", 0, 1)
   
-  if (!all(c(lower_col, upper_col, median_col) %in% names(df))) return(df)
+  if (!all(c(lower_col, upper_col, median_col) %in% names(df))) stop("Missing interval columns")
   
   df[, SE_temp := (get(upper_col) - get(lower_col)) / (2 * 1.96)]
   if (group %in% names(df)) {
-    df[, alpha_bonf := .05 / .N, by = group]
+    df[, alpha_bonf := .05 / (if (is.null(m)) .N else m), by = group]
   } else {
-    df[, alpha_bonf := .05 / .N]
+    df[, alpha_bonf := .05 / (if (is.null(m)) .N else m)]
   }
   df[, z_bonf := stats::qnorm(1 - alpha_bonf / 2)]
   df[, Bonferroni_lower := get(median_col) - z_bonf * SE_temp]
   df[, Bonferroni_upper := get(median_col) + z_bonf * SE_temp]
   df[, Bonferroni := Bonferroni_lower > threshold]
+  df[, (lower_col) := Bonferroni_lower]
+  df[, (upper_col) := Bonferroni_upper]
+  if (index == "IC") {
+    df[, label_IC := paste0(IC_median, " (", IC_lower, "-", IC_upper, ") [", D_E, "]")]
+    df[, IC_signal := ifelse(Bonferroni, "SDR", "no SDR")]
+  }
   df[, c("SE_temp", "alpha_bonf", "z_bonf") := NULL]
   df
 }
@@ -147,7 +153,7 @@ run_dpa_by_availability <- function(drug_selected, reac_selected, temp_drug, tem
     }
   }
   
-  add_dpa_bonferroni(out, index = "IC", group = "nested")
+  add_dpa_bonferroni(out, index = "IC", group = "nested", m = length(drug_selected) * length(reac_selected))
 }
 render_forest2 <- function(
     disproportionality_df,
