@@ -342,6 +342,10 @@ render_forest2 <- function(
       )
   }
   
+  p <- p +
+    ggplot2::scale_x_continuous(breaks = seq(-3, 3, by = .5)) +
+    ggplot2::coord_cartesian(xlim = c(-3, 3), expand = FALSE)
+  
   return(p)
 }
 
