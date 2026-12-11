@@ -326,7 +326,11 @@ all_omega_df <- data.table::rbindlist(all_omega_dfs, fill = TRUE)
 max_cases <- max(c(1, all_omega_df$n111), na.rm = TRUE)
 
 # Common x-axis limits across all combinations
+<<<<<<< HEAD
 xcoord_lims <- c(-2.5, 2.5)
+=======
+xcoord_lims <- c(-3, 3)
+>>>>>>> a486ce207c4ca1d304b636afb50be791e94cdf0a
 
 # ACE + Diur
 p_omega_ace <- render_forest_omega(
