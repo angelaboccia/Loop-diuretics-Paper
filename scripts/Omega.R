@@ -254,7 +254,8 @@ render_forest_omega <- function(
   
   if (all(!is.na(xcoord_lims))) {
     p <- p +
-      ggplot2::coord_cartesian(xlim = xcoord_lims)
+      ggplot2::scale_x_continuous(breaks = seq(-3, 3, by = .5)) +
+      ggplot2::coord_cartesian(xlim = xcoord_lims, expand = FALSE)
   }
   
   return(p)
@@ -325,10 +326,7 @@ all_omega_df <- data.table::rbindlist(all_omega_dfs, fill = TRUE)
 max_cases <- max(c(1, all_omega_df$n111), na.rm = TRUE)
 
 # Common x-axis limits across all combinations
-xcoord_lims <- range(c(0,
-                       all_omega_df$omega_lower,
-                       all_omega_df$omega_upper),
-                     na.rm = TRUE, finite = TRUE)
+xcoord_lims <- c(-2.5, 2.5)
 
 # ACE + Diur
 p_omega_ace <- render_forest_omega(

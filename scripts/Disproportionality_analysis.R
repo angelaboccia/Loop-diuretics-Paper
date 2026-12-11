@@ -13,9 +13,9 @@ reac2 <- "Acute renal failure"
 reac3 <- "Syncope"
 
 Reac_diur <- copy(Reac)
-Reac_diur[pt %in% event_arr,  pt := reac1]  # AR
-Reac_diur[pt %in% event_ren, pt := reac2]   # REN
-Reac_diur[pt %in% event_syn, pt := reac3]   # SYN
+Reac_diur[pt %in% event_arr_final,  pt := reac1]  # AR
+Reac_diur[pt %in% event_ren_final, pt := reac2]   # REN
+Reac_diur[pt %in% event_syn_final, pt := reac3]   # SYN
 
 ### Drugs ----------------------------------------------------------------------
 # DPA ------------------------------------------------------------
@@ -342,6 +342,10 @@ render_forest2 <- function(
       )
   }
   
+  p <- p +
+    ggplot2::scale_x_continuous(breaks = seq(-3, 3, by = .5)) +
+    ggplot2::coord_cartesian(xlim = c(-3, 3), expand = FALSE)
+  
   return(p)
 }
 
@@ -350,7 +354,7 @@ dpa_df_ace <- run_dpa_by_availability(
   drug_selected_ace, reac_selected, Drug_temp, Reac_temp, restrictions,
   availability_years = c("Diuretics" = 1966, "ACEi" = 1981), demo = Demo)
 
-#path <- paste0(here::here(), "/projects/Diuretici paper/")
+#path <- paste0(here::here(), "/projects/Loop-diuretics-Paper/results/disproportionality")
 write_xlsx(dpa_df_ace, paste0("DPA_ace.xlsx"))
 p_ace_mono <- render_forest2(dpa_df_ace, index = "IC", facet_v = "event", nested = "nested")
 
