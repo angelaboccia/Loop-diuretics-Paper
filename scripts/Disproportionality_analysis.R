@@ -355,7 +355,7 @@ dpa_df_ace <- run_dpa_by_availability(
   availability_years = c("Diuretics" = 1966, "ACEi" = 1981), demo = Demo)
 
 #path <- paste0(here::here(), "/projects/Loop-diuretics-Paper/results/disproportionality")
-write_xlsx(dpa_df_ace, paste0("DPA_ace.xlsx"))
+write_xlsx(dpa_df_ace, paste0(path, "DPA_ace.xlsx"))
 p_ace_mono <- render_forest2(dpa_df_ace, index = "IC", facet_v = "event", nested = "nested")
 
 # ACE + Diur
