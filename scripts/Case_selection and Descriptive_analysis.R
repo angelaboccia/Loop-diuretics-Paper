@@ -1,13 +1,12 @@
-##Adverse Events to Loop Diuretics combined with guideline-directed medical 
+# Adverse Events to Loop Diuretics combined with guideline-directed medical 
 # therapies for Heart Failure: a pharmacovigilance analysis
 # Authors: Angela Boccia, Jacopo Palombarini
 
 # Setup ------------------------------------------------------------------------
-# Download ---------------------------------------------------------------------
+# Download -------
 # Download DiAna package
 # devtools::install_github("fusarolimichele/DiAna_package")
-
-# Packages ---------------------------------------------------------------------
+# Packages -------
 library(DiAna)
 library(readxl)
 library(here)
@@ -17,10 +16,10 @@ library(tidyverse)
 library(patchwork)
 library(data.table)
 
-## Data ------------------------------------------------------------------------
+# Data -------
 # setup_DiAna("25Q3") # only if you don't have 25Q3 FAERS data yet.
 
-# import data
+# Import data
 import("DEMO","25Q3")
 import("DRUG", "25Q3")
 import("REAC","25Q3")
@@ -51,7 +50,9 @@ Indi <- Indi[primaryid %in% Demo$primaryid]
 Outc <- Outc[primaryid %in% Demo$primaryid]
 Ther <- Ther[primaryid %in% Demo$primaryid]
 
-## Cases selection -------------------------------------------------------------
+# -----
+
+# Cases selection -------------------------------------------------------------
 # Heart failure indication -----------------------------------------------------
 smqs <- extractSMQ(Narrow = FALSE)
 SMQs_selected <- list("cardiac failure" = as.list(smqs[["Cardiac failure (SMQ)"]]))
@@ -178,12 +179,12 @@ all_drugs <- c(diuretics, all_GDMT)
 pids_diuretic_GDMT      <- unique(intersect(pids_diuretics, pids_GDMT))
 pids_diuretic_GDMT_indi <- unique(intersect(pids_diuretic_GDMT, pids_indi))
 
-## Reac selection --------------------------------------------------------------
+# Reac selection --------------------------------------------------------------
 smqs_broad  <- extractSMQ(Narrow = FALSE)
 smqs_narrow <- extractSMQ(Narrow = TRUE)
 
 ## Cardiac arrhythmias ---------------------------------------------------------
-# Broad extraction with exclusions ---------------------------------------------
+### Broad extraction with exclusions ---------------------------------------------
 SMQs_selected_A_broad <- as.list(smqs_broad$`Cardiac arrhythmias (SMQ)`)
 
 # Narrow SMQ extraction 
@@ -199,7 +200,6 @@ SMQs_selected_A_narrow <- list("arrhythmias narrow"                      = as.li
 SMQs_selected_A <- c(SMQs_selected_A_broad, SMQs_selected_A_narrow)
 
 # exclude
-#da escludere (rossi di igor)
 pt_excluded <- setdiff(SMQs_selected_A, c(
   "atrial conduction time prolongation",
   "atrial parasystole",
@@ -227,7 +227,7 @@ pt_excluded <- setdiff(SMQs_selected_A, c(
 exclude_arr <- list(pt_excluded)
 event_arr <- setdiff(unique(unlist(flatten(SMQs_selected_A))), exclude_arr)
 
-### Acute renal failure -----
+## Acute renal failure -----
 SMQs_broad_ren <- as.list(smqs_broad$`Acute renal failure (SMQ)`)
 
 #### Narrow SMQ extraction -----
@@ -236,7 +236,7 @@ SMQs_selected_B <- list("renal failure broad" = as.list(SMQs_broad_ren),
 haemofiltration <- "haemofiltration"
 event_ren       <- setdiff(unique(unlist(flatten(SMQs_selected_B))), haemofiltration)
 
-### Syncope -----
+## Syncope -----
 SMQs_selected_C <- list("syncope" = as.list(c("syncope", 
                                             "presyncope", 
                                             "loss of consciousness", 
@@ -270,7 +270,9 @@ temp_indi    <- left_join(Reac[primaryid %in% pids_diuretic_GDMT_indi],
                           Drug[primaryid %in% pids_diuretic_GDMT_indi])
 pt_reac_indi <- unique(temp_indi[pt %in% all_pt][,.N,by = pt][order(-N)])
 
-## Descriptive analysis --------------------------------------------------------
+# -----
+
+# Descriptive analysis --------------------------------------------------------
 # Descriptive over cases per HF ------------------------------------------------
 #path <- paste0(here::here(), "/projects/Diuretici paper/results/")
 descriptive(pids_cases = pids_diuretic_GDMT_indi, drug = diuretics, 
@@ -769,7 +771,7 @@ write_xlsx(trend_totals, paste0(path, "reports_over_time_summary.xlsx"))
 write_xlsx(event_reported, paste0(path, "Most_reported_reac.xlsx"))
 write_xlsx(event_reported_pt, paste0(path, "Most_reported_reac_PT.xlsx"))
 
-# ----------------------------------------------------------------
+# -----
 
 # Clear & save environment -----
 rm(Drug_GDMT, Drug_GDMT_indi, NGAL, Outc, Reac_temp_indi, Reac_temp_indi2, 

@@ -1,13 +1,14 @@
 # You need to run helpers.R and 1. Cases selection.R scripts before running this script
+
 # Disproportionality analysis -----
-### Indication -----
+## Indication -----
 Indi_diur <- copy(Indi)
 indi <- "cardiac failure"
 Indi_diur[indi_pt %in% indi_pt_selected, indi_pt := indi]
 
 setDT(Indi_diur)
 
-### Reactions -----
+## Reactions -----
 reac1 <- "Cardiac Arrhythmias"
 reac2 <- "Acute renal failure"
 reac3 <- "Syncope"
@@ -17,9 +18,16 @@ Reac_diur[pt %in% event_arr_final,  pt := reac1]  # AR
 Reac_diur[pt %in% event_ren_final, pt := reac2]   # REN
 Reac_diur[pt %in% event_syn_final, pt := reac3]   # SYN
 
-### Drugs ----------------------------------------------------------------------
-# DPA ------------------------------------------------------------
-## Drug manipulation -----
+### Reaction manipulation -----
+Reac_temp <- copy(Reac_diur)
+reac_selected <- list(
+  "Cardiac Arrhythmias" = as.list("Cardiac Arrhythmias"),
+  "Acute renal failure" = as.list("Acute renal failure"),
+  "Syncope" = as.list("Syncope"))
+
+
+## Drugs ------
+### Drug manipulation -----
 Drug_temp <- copy(Drug_GDMT_source)
 Drug_temp[substance %in% diuretics, substance := "Diuretics"]
 Drug_temp[substance %in% ace_inhibitors, substance := "ACEi"]
@@ -48,13 +56,6 @@ drug_selected_mra       <- list("Diuretics" = as.list("Diuretics"), "MRA" = as.l
 drug_selected_mra_diur  <- list("Diuretics + MRA" = as.list("Diuretics + MRA"))
 drug_selected_sglt      <- list("Diuretics" = as.list("Diuretics"), "SGLT-2" = as.list("SGLT-2"))
 drug_selected_sglt_diur <- list("Diuretics + SGLT-2" = as.list("Diuretics + SGLT-2"))
-
-## Reaction manipulation -----
-Reac_temp <- copy(Reac_diur)
-reac_selected <- list(
-  "Cardiac Arrhythmias" = as.list("Cardiac Arrhythmias"),
-  "Acute renal failure" = as.list("Acute renal failure"),
-  "Syncope" = as.list("Syncope"))
 
 ## Restrictions -----
 # Isolate single drug classes: exclude reports belonging to >1 class among
@@ -331,7 +332,9 @@ render_forest2 <- function(
       strip.text = ggplot2::element_text(size = 17, face = "bold"),
       legend.title = ggplot2::element_text(size = 17, face = "bold"),
       legend.text = ggplot2::element_text(size = 15, face = "bold"),
-      legend.position = legend_position
+      axis.text.y = ggplot2::element_text(angle = 90, hjust = .5, vjust = .5),
+      legend.position = legend_position,
+      panel.spacing.x = grid::unit(8, "mm")
     )
   
   if (!is.na(facet_v)) {
@@ -343,10 +346,16 @@ render_forest2 <- function(
   }
   
   p <- p +
-    ggplot2::scale_x_continuous(breaks = seq(-3, 3, by = .5)) +
+    ggplot2::scale_x_continuous(breaks = seq(-3, 3, by = 1)) +
     ggplot2::coord_cartesian(xlim = c(-3, 3), expand = FALSE)
   
-  return(p)
+  g <- ggplot2::ggplotGrob(p)
+  
+  axis_cols <- unique(g$layout$l[grepl("^axis-l", g$layout$name)])
+  axis_cols <- min(axis_cols)
+  g$widths[axis_cols] <- grid::unit(38, "mm")
+  
+  return(patchwork::wrap_elements(full = g))
 }
 
 # ACE
@@ -356,7 +365,6 @@ dpa_df_ace <- run_dpa_by_availability(
 
 #path <- paste0(here::here(), "/projects/Loop-diuretics-Paper/results/disproportionality")
 write_xlsx(dpa_df_ace, paste0(path, "DPA_ace.xlsx"))
-p_ace_mono <- render_forest2(dpa_df_ace, index = "IC", facet_v = "event", nested = "nested")
 
 # ACE + Diur
 dpa_df_ace_diur <- run_dpa_by_availability(
@@ -364,8 +372,6 @@ dpa_df_ace_diur <- run_dpa_by_availability(
   availability_years = c("Diuretics + ACEi" = 1981), demo = Demo)
 
 write_xlsx(dpa_df_ace_diur, paste0("DPA_ace_diur.xlsx"))
-p_ace_diur <- render_forest2(dpa_df_ace_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
-p_ace <- p_ace_mono / p_ace_diur
 
 # ARNi
 dpa_df_arni <- run_dpa_by_availability(
@@ -373,16 +379,13 @@ dpa_df_arni <- run_dpa_by_availability(
   availability_years = c("Diuretics" = 1966, "ARNI" = 2015), demo = Demo)
 
 write_xlsx(dpa_df_arni, paste0("DPA_arni.xlsx"))
-p_arni_mono <- render_forest2(dpa_df_arni, index = "IC", facet_v = "event", nested = "nested")
 
 # ARNi + Diur
 dpa_df_arni_diur <- run_dpa_by_availability(
   drug_selected_arni_diur, reac_selected, Drug_temp, Reac_temp, restrictions_c,
   availability_years = c("Diuretics + ARNI" = 2015), demo = Demo)
 
-write_xlsx(dpa_df_arni_diur, paste0("PA_arni_diur.xlsx"))
-p_arni_diur <- render_forest2(dpa_df_arni_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
-p_arni <- p_arni_mono / p_arni_diur
+write_xlsx(dpa_df_arni_diur, paste0("DPA_arni_diur.xlsx"))
 
 # ARB
 dpa_df_arb <- run_dpa_by_availability(
@@ -390,7 +393,6 @@ dpa_df_arb <- run_dpa_by_availability(
   availability_years = c("Diuretics" = 1966, "ARB" = 1996), demo = Demo)
 
 write_xlsx(dpa_df_arb, paste0("DPA_arb.xlsx"))
-p_arb_mono <- render_forest2(dpa_df_arb, index = "IC", facet_v = "event", nested = "nested")
 
 # ARB + Diur
 dpa_df_arb_diur <- run_dpa_by_availability(
@@ -398,8 +400,6 @@ dpa_df_arb_diur <- run_dpa_by_availability(
   availability_years = c("Diuretics + ARB" = 1996), demo = Demo)
 
 write_xlsx(dpa_df_arb_diur, paste0("DPA_arb_diur.xlsx"))
-p_arb_diur <- render_forest2(dpa_df_arb_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
-p_arb <- p_arb_mono / p_arb_diur
 
 # Beta-blockers
 dpa_df_beta <- run_dpa_by_availability(
@@ -407,7 +407,6 @@ dpa_df_beta <- run_dpa_by_availability(
   availability_years = c("Diuretics" = 1966, "Beta-blockers" = 1978), demo = Demo)
 
 write_xlsx(dpa_df_beta, paste0("DPA_beta.xlsx"))
-p_beta_mono <- render_forest2(dpa_df_beta, index = "IC", facet_v = "event", nested = "nested")
 
 # Beta-blockers + Diur
 dpa_df_beta_diur <- run_dpa_by_availability(
@@ -415,8 +414,6 @@ dpa_df_beta_diur <- run_dpa_by_availability(
   availability_years = c("Diuretics + Beta-blockers" = 1978), demo = Demo)
 
 write_xlsx(dpa_df_beta_diur, paste0("DPA_beta_diur.xlsx"))
-p_beta_diur <- render_forest2(dpa_df_beta_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
-p_beta <- p_beta_mono / p_beta_diur
 
 # MRA
 dpa_df_mra <- run_dpa_by_availability(
@@ -424,7 +421,6 @@ dpa_df_mra <- run_dpa_by_availability(
   availability_years = c("Diuretics" = 1966, "MRA" = 1960), demo = Demo)
 
 write_xlsx(dpa_df_mra, paste0("DPA_mra.xlsx"))
-p_mra_mono <- render_forest2(dpa_df_mra, index = "IC", facet_v = "event", nested = "nested")
 
 # MRA + Diur
 dpa_df_mra_diur <- run_dpa_by_availability(
@@ -432,8 +428,6 @@ dpa_df_mra_diur <- run_dpa_by_availability(
   availability_years = c("Diuretics + MRA" = 1966), demo = Demo)
 
 write_xlsx(dpa_df_mra_diur, paste0("DPA_mra_diur.xlsx"))
-p_mra_diur <- render_forest2(dpa_df_mra_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
-p_mra <- p_mra_mono / p_mra_diur
 
 # SGLT-2
 dpa_df_sglt <- run_dpa_by_availability(
@@ -441,7 +435,6 @@ dpa_df_sglt <- run_dpa_by_availability(
   availability_years = c("Diuretics" = 1966, "SGLT-2" = 2013), demo = Demo)
 
 write_xlsx(dpa_df_sglt, paste0("DPA_sglt.xlsx"))
-p_sglt_mono <- render_forest2(dpa_df_sglt, index = "IC", facet_v = "event", nested = "nested")
 
 # SGLT-2 + Diur
 dpa_df_sglt_diur <- run_dpa_by_availability(
@@ -449,8 +442,6 @@ dpa_df_sglt_diur <- run_dpa_by_availability(
   availability_years = c("Diuretics + SGLT-2" = 2013), demo = Demo)
 
 write_xlsx(dpa_df_sglt_diur, paste0("DPA_sglt_diur.xlsx"))
-p_sglt_diur <- render_forest2(dpa_df_sglt_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
-p_sglt <- p_sglt_mono / p_sglt_diur
 
 # All df in one .xlsx file, one per sheet
 all_dpa_dfs <- list("ACEi mono" = dpa_df_ace, "ACEi + Diuretics" = dpa_df_ace_diur,
@@ -462,9 +453,46 @@ all_dpa_dfs <- list("ACEi mono" = dpa_df_ace, "ACEi + Diuretics" = dpa_df_ace_di
 
 write_xlsx(all_dpa_dfs, paste0("DPA_all.xlsx"))
 
-## Save plots -----
-dir.create("DPAs", recursive = TRUE, showWarnings = FALSE)
+### Load DPA results for plots -----
+all_dpa_dfs <- lapply(readxl::excel_sheets("results/disproportionality/DPA_all.xlsx"),
+                      function(x) data.table::as.data.table(readxl::read_excel("results/disproportionality/DPA_all.xlsx", sheet = x)))
 
+names(all_dpa_dfs) <- readxl::excel_sheets("results/disproportionality/DPA_all.xlsx")
+
+dpa_df_ace       <- all_dpa_dfs[["ACEi mono"]]
+dpa_df_ace_diur  <- all_dpa_dfs[["ACEi + Diuretics"]]
+dpa_df_arb       <- all_dpa_dfs[["ARB mono"]]
+dpa_df_arb_diur  <- all_dpa_dfs[["ARB + Diuretics"]]
+dpa_df_arni      <- all_dpa_dfs[["ARNI mono"]]
+dpa_df_arni_diur <- all_dpa_dfs[["ARNI + Diuretics"]]
+dpa_df_beta      <- all_dpa_dfs[["Beta-blockers mono"]]
+dpa_df_beta_diur <- all_dpa_dfs[["Beta-blockers + Diuretics"]]
+dpa_df_mra       <- all_dpa_dfs[["MRA mono"]]
+dpa_df_mra_diur  <- all_dpa_dfs[["MRA + Diuretics"]]
+dpa_df_sglt      <- all_dpa_dfs[["SGLT-2 mono"]]
+dpa_df_sglt_diur <- all_dpa_dfs[["SGLT-2 + Diuretics"]]
+
+### Plots -----
+p_ace_mono <- render_forest2(dpa_df_ace, index = "IC", facet_v = "event", nested = "nested")
+p_ace_diur <- render_forest2(dpa_df_ace_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
+p_ace <- p_ace_mono / p_ace_diur
+p_arni_mono <- render_forest2(dpa_df_arni, index = "IC", facet_v = "event", nested = "nested")
+p_arni_diur <- render_forest2(dpa_df_arni_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
+p_arni <- p_arni_mono / p_arni_diur
+p_arb_mono <- render_forest2(dpa_df_arb, index = "IC", facet_v = "event", nested = "nested")
+p_arb_diur <- render_forest2(dpa_df_arb_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
+p_arb <- p_arb_mono / p_arb_diur
+p_beta_mono <- render_forest2(dpa_df_beta, index = "IC", facet_v = "event", nested = "nested")
+p_beta_diur <- render_forest2(dpa_df_beta_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
+p_beta <- p_beta_mono / p_beta_diur
+p_mra_mono <- render_forest2(dpa_df_mra, index = "IC", facet_v = "event", nested = "nested")
+p_mra_diur <- render_forest2(dpa_df_mra_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
+p_mra <- p_mra_mono / p_mra_diur
+p_sglt_mono <- render_forest2(dpa_df_sglt, index = "IC", facet_v = "event", nested = "nested")
+p_sglt_diur <- render_forest2(dpa_df_sglt_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
+p_sglt <- p_sglt_mono / p_sglt_diur
+
+### Save plots -----
 plots <- list(ace = p_ace, arb = p_arb, arni = p_arni, beta = p_beta, mra = p_mra, sglt = p_sglt)
-invisible(mapply(function(p, n) ggsave(paste0("DPA_", n, ".png"), 
-                                       p, width = 12, height = 10, dpi = 300), plots, names(plots)))
+invisible(mapply(function(p, n) ggsave(paste0("results/disproportionality/plots/DPA_", n, ".png"), 
+                                       p, width = 22, height = 17, dpi = 300), plots, names(plots)))
