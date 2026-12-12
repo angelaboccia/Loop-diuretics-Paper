@@ -2,7 +2,7 @@
 # therapies for Heart Failure: a pharmacovigilance analysis
 # Authors: Angela Boccia, Jacopo Palombarini
 
-# Setup ------------------------------------------------------------------------
+# Setup -----
 # Download -------
 # Download DiAna package
 # devtools::install_github("fusarolimichele/DiAna_package")
@@ -52,7 +52,7 @@ Ther <- Ther[primaryid %in% Demo$primaryid]
 
 # -----
 
-# Cases selection -------------------------------------------------------------
+# Cases selection -----
 # Heart failure indication -----------------------------------------------------
 smqs <- extractSMQ(Narrow = FALSE)
 SMQs_selected <- list("cardiac failure" = as.list(smqs[["Cardiac failure (SMQ)"]]))
@@ -272,7 +272,7 @@ pt_reac_indi <- unique(temp_indi[pt %in% all_pt][,.N,by = pt][order(-N)])
 
 # -----
 
-# Descriptive analysis --------------------------------------------------------
+# Descriptive analysis -----
 # Descriptive over cases per HF ------------------------------------------------
 #path <- paste0(here::here(), "/projects/Diuretici paper/results/")
 descriptive(pids_cases = pids_diuretic_GDMT_indi, drug = diuretics, 
@@ -803,3 +803,5 @@ rm(Drug_GDMT, Drug_GDMT_indi, NGAL, Outc, Reac_temp_indi, Reac_temp_indi2,
 
 # Save environment
 save.image(paste0(path, "Descriptive_analysis.RData"))
+
+#  -----

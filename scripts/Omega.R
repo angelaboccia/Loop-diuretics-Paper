@@ -1,58 +1,10 @@
+# You need to run 'Cases selection and Descriptive analysis.R' script before running this script
+
 # Package setup -----
 library(PVomega)
 
 # Omega analysis -----
-### Indication -----
-Indi_diur <- copy(Indi)
-indi <- "cardiac failure"
-Indi_diur[indi_pt %in% indi_pt_selected, indi_pt := indi]
-
-setDT(Indi_diur)
-
-### Reactions -----
-reac1 <- "Cardiac Arrhythmias"
-reac2 <- "Acute renal failure"
-reac3 <- "Syncope"
-
-Reac_diur <- copy(Reac)
-Reac_diur[pt %in% event_arr, pt := reac1]   # AR
-Reac_diur[pt %in% event_ren, pt := reac2]   # REN
-Reac_diur[pt %in% event_syn, pt := reac3]   # SYN
-
-### Drugs ----------------------------------------------------------------------
-# Omega ------------------------------------------------------------
-## Drug manipulation -----
-Drug_temp <- copy(Drug_GDMT_source)
-Drug_temp[substance %in% diuretics,      substance := "Diuretics"]
-Drug_temp[substance %in% ace_inhibitors, substance := "ACEi"]
-Drug_temp[substance %in% arb,            substance := "ARB"]
-Drug_temp[substance %in% arni,           substance := "ARNI"]
-Drug_temp[substance %in% beta_blockers,  substance := "Beta-blockers"]
-Drug_temp[substance %in% mra,            substance := "MRA"]
-Drug_temp[substance %in% sglt,           substance := "SGLT-2"]
-
-drug_selected_diur <- list("Diuretics" = as.list("Diuretics"))
-drug_selected_ace  <- list("ACEi" = as.list("ACEi"))
-drug_selected_arb  <- list("ARB" = as.list("ARB"))
-drug_selected_arni <- list("ARNI" = as.list("ARNI"))
-drug_selected_beta <- list("Beta-blockers" = as.list("Beta-blockers"))
-drug_selected_mra  <- list("MRA" = as.list("MRA"))
-drug_selected_sglt <- list("SGLT-2" = as.list("SGLT-2"))
-
-## Reaction manipulation -----
-Reac_temp <- copy(Reac_diur)
-reac_selected <- list(
-  "Cardiac Arrhythmias" = as.list("Cardiac Arrhythmias"),
-  "Acute renal failure" = as.list("Acute renal failure"),
-  "Syncope" = as.list("Syncope"))
-
-## Restrictions -----
-restrictions <- list(
-  "Full dataset" = as.list(Demo$primaryid),
-  "Cardiac failure Indication" = as.list(pids_indi)
-)
-
-## Omegas -----
+## Helpers -----
 run_omega_by_availability <- function(drug1_selected, drug2_selected,
                                       reac_selected, temp_drug, temp_reac,
                                       restrictions, availability_year,
@@ -261,6 +213,56 @@ render_forest_omega <- function(
   return(p)
 }
 
+## Indication -----
+Indi_diur <- copy(Indi)
+indi <- "cardiac failure"
+Indi_diur[indi_pt %in% indi_pt_selected, indi_pt := indi]
+
+setDT(Indi_diur)
+
+## Reactions -----
+reac1 <- "Cardiac Arrhythmias"
+reac2 <- "Acute renal failure"
+reac3 <- "Syncope"
+
+Reac_diur <- copy(Reac)
+Reac_diur[pt %in% event_arr, pt := reac1]   # AR
+Reac_diur[pt %in% event_ren, pt := reac2]   # REN
+Reac_diur[pt %in% event_syn, pt := reac3]   # SYN
+
+### Reaction manipulation -----
+Reac_temp <- copy(Reac_diur)
+reac_selected <- list(
+  "Cardiac Arrhythmias" = as.list("Cardiac Arrhythmias"),
+  "Acute renal failure" = as.list("Acute renal failure"),
+  "Syncope" = as.list("Syncope"))
+
+## Drugs -----
+Drug_temp <- copy(Drug_GDMT_source)
+Drug_temp[substance %in% diuretics,      substance := "Diuretics"]
+Drug_temp[substance %in% ace_inhibitors, substance := "ACEi"]
+Drug_temp[substance %in% arb,            substance := "ARB"]
+Drug_temp[substance %in% arni,           substance := "ARNI"]
+Drug_temp[substance %in% beta_blockers,  substance := "Beta-blockers"]
+Drug_temp[substance %in% mra,            substance := "MRA"]
+Drug_temp[substance %in% sglt,           substance := "SGLT-2"]
+
+drug_selected_diur <- list("Diuretics" = as.list("Diuretics"))
+drug_selected_ace  <- list("ACEi" = as.list("ACEi"))
+drug_selected_arb  <- list("ARB" = as.list("ARB"))
+drug_selected_arni <- list("ARNI" = as.list("ARNI"))
+drug_selected_beta <- list("Beta-blockers" = as.list("Beta-blockers"))
+drug_selected_mra  <- list("MRA" = as.list("MRA"))
+drug_selected_sglt <- list("SGLT-2" = as.list("SGLT-2"))
+
+## Restrictions -----
+restrictions <- list(
+  "Full dataset" = as.list(Demo$primaryid),
+  "Cardiac failure Indication" = as.list(pids_indi)
+)
+
+## Omegas -----
+### Compute Omegas -----
 # ACE + Diur
 omega_df_ace_diur <- run_omega_by_availability(
   drug_selected_diur, drug_selected_ace, reac_selected,
@@ -319,18 +321,12 @@ all_omega_dfs <- list("ACEi + Diuretics" = omega_df_ace_diur,
 
 writexl::write_xlsx(all_omega_dfs, paste0("Omega_all.xlsx"))
 
-## Forest plots -----
+## Plots -----
 # Common point size scale across all combinations
 all_omega_df <- data.table::rbindlist(all_omega_dfs, fill = TRUE)
-
 max_cases <- max(c(1, all_omega_df$n111), na.rm = TRUE)
-
 # Common x-axis limits across all combinations
-<<<<<<< HEAD
-xcoord_lims <- c(-2.5, 2.5)
-=======
 xcoord_lims <- c(-3, 3)
->>>>>>> a486ce207c4ca1d304b636afb50be791e94cdf0a
 
 # ACE + Diur
 p_omega_ace <- render_forest_omega(
@@ -374,11 +370,11 @@ p_omega_sglt <- render_forest_omega(
   xcoord_lims = xcoord_lims,
   main = "Diuretics + SGLT-2")
 
-## Save plots -----
-dir.create("Omegas", recursive = TRUE, showWarnings = FALSE)
-
+### Save plots -----
 plots <- list(ace = p_omega_ace, arb = p_omega_arb,
               arni = p_omega_arni, beta = p_omega_beta,
               mra = p_omega_mra, sglt = p_omega_sglt)
 
-invisible(mapply(function(p, n) ggplot2::ggsave(paste0("Omegas/Omega_", n, ".png"), p, width = 18, height = 11, dpi = 300), plots, names(plots)))
+invisible(mapply(function(p, n) ggplot2::ggsave(paste0("results/omega/Omega_", n, ".png"), p, width = 18, height = 11, dpi = 300), plots, names(plots)))
+
+# -----

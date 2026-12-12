@@ -1,104 +1,7 @@
-# You need to run helpers.R and 1. Cases selection.R scripts before running this script
+# You need to run 'Cases selection and Descriptive analysis.R' script before running this script
 
 # Disproportionality analysis -----
-## Indication -----
-Indi_diur <- copy(Indi)
-indi <- "cardiac failure"
-Indi_diur[indi_pt %in% indi_pt_selected, indi_pt := indi]
-
-setDT(Indi_diur)
-
-## Reactions -----
-reac1 <- "Cardiac Arrhythmias"
-reac2 <- "Acute renal failure"
-reac3 <- "Syncope"
-
-Reac_diur <- copy(Reac)
-Reac_diur[pt %in% event_arr_final,  pt := reac1]  # AR
-Reac_diur[pt %in% event_ren_final, pt := reac2]   # REN
-Reac_diur[pt %in% event_syn_final, pt := reac3]   # SYN
-
-### Reaction manipulation -----
-Reac_temp <- copy(Reac_diur)
-reac_selected <- list(
-  "Cardiac Arrhythmias" = as.list("Cardiac Arrhythmias"),
-  "Acute renal failure" = as.list("Acute renal failure"),
-  "Syncope" = as.list("Syncope"))
-
-
-## Drugs ------
-### Drug manipulation -----
-Drug_temp <- copy(Drug_GDMT_source)
-Drug_temp[substance %in% diuretics, substance := "Diuretics"]
-Drug_temp[substance %in% ace_inhibitors, substance := "ACEi"]
-Drug_temp[substance %in% arb,       substance := "ARB"]
-Drug_temp[substance %in% arni,      substance := "ARNI"]
-Drug_temp[substance %in% beta_blockers, substance := "Beta-blockers"]
-Drug_temp[substance %in% mra,       substance := "MRA"]
-Drug_temp[substance %in% sglt,      substance := "SGLT-2"]
-
-Drug_temp[primaryid %in% pids_diuretic_ace  & substance %in% c("Diuretics", "ACEi"),          substance := "Diuretics + ACEi"]
-Drug_temp[primaryid %in% pids_diuretic_arb  & substance %in% c("Diuretics", "ARB"),           substance := "Diuretics + ARB"]
-Drug_temp[primaryid %in% pids_diuretic_arni & substance %in% c("Diuretics", "ARNI"),          substance := "Diuretics + ARNI"]
-Drug_temp[primaryid %in% pids_diuretic_beta & substance %in% c("Diuretics", "Beta-blockers"), substance := "Diuretics + Beta-blockers"]
-Drug_temp[primaryid %in% pids_diuretic_mra  & substance %in% c("Diuretics", "MRA"),           substance := "Diuretics + MRA"]
-Drug_temp[primaryid %in% pids_diuretic_sglt & substance %in% c("Diuretics", "SGLT-2"),        substance := "Diuretics + SGLT-2"]
-
-drug_selected_ace       <- list("Diuretics" = as.list("Diuretics"), "ACEi" = as.list("ACEi"))
-drug_selected_ace_diur  <- list("Diuretics + ACEi" = as.list("Diuretics + ACEi"))
-drug_selected_arb       <- list("Diuretics" = as.list("Diuretics"), "ARB" = as.list("ARB"))
-drug_selected_arb_diur  <- list("Diuretics + ARB" = as.list("Diuretics + ARB"))
-drug_selected_arni      <- list("Diuretics" = as.list("Diuretics"), "ARNI" = as.list("ARNI"))
-drug_selected_arni_diur <- list("Diuretics + ARNI" = as.list("Diuretics + ARNI"))
-drug_selected_beta      <- list("Diuretics" = as.list("Diuretics"), "Beta-blockers" = as.list("Beta-blockers"))
-drug_selected_beta_diur <- list("Diuretics + Beta-blockers" = as.list("Diuretics + Beta-blockers"))
-drug_selected_mra       <- list("Diuretics" = as.list("Diuretics"), "MRA" = as.list("MRA"))
-drug_selected_mra_diur  <- list("Diuretics + MRA" = as.list("Diuretics + MRA"))
-drug_selected_sglt      <- list("Diuretics" = as.list("Diuretics"), "SGLT-2" = as.list("SGLT-2"))
-drug_selected_sglt_diur <- list("Diuretics + SGLT-2" = as.list("Diuretics + SGLT-2"))
-
-## Restrictions -----
-# Isolate single drug classes: exclude reports belonging to >1 class among
-# diuretics, ACEi, ARB, ARNI, beta-blockers, MRA and SGLT-2
-class_pids <- list(
-  "Diuretics"     = pids_diuretics,
-  "ACEi"          = pids_ace,
-  "ARB"           = pids_arb,
-  "ARNI"          = pids_arni,
-  "Beta-blockers" = pids_beta,
-  "MRA"           = pids_mra,
-  "SGLT-2"        = pids_sglt)
-
-class_membership <- rbindlist(lapply(names(class_pids), function(x)
-  data.table(primaryid = class_pids[[x]], class = x)))
-
-pids_intersections <- class_membership[, .(n_classes = uniqueN(class)), by = primaryid][
-  n_classes > 1, primaryid]
-
-pids_inter      <- setdiff(Demo$primaryid, pids_intersections)
-pids_inter_indi <- intersect(pids_inter, pids_indi)
-
-# Diuretic + GDMT combinations: exclude reports containing >1 GDMT class.
-# GDMT_class_count is already created in script 1.
-pids_more_than_one_class <- unique(GDMT_class_count[n_classes > 1, primaryid])
-pids_mono      <- setdiff(Demo$primaryid, pids_more_than_one_class)
-pids_mono_indi <- intersect(pids_mono, pids_indi)
-
-restrictions <- list(
-  "Full classes" = as.list(Demo$primaryid),
-  "HF indication" = as.list(pids_indi),
-  "Isolated classes" = as.list(pids_inter),
-  "Isolated classes & HF indication" = as.list(pids_inter_indi)
-)
-
-restrictions_c <- list(
-  "Full classes" = as.list(Demo$primaryid),
-  "HF indication" = as.list(pids_indi),
-  "One GDMT class" = as.list(pids_mono),
-  "One GDMT class & HF indication" = as.list(pids_mono_indi)
-)
-
-## DPAs -----
+## Helpers -----
 add_dpa_bonferroni <- function(disproportionality_df, index = "IC", group = "nested", m = NULL) {
   
   df <- copy(disproportionality_df)
@@ -128,6 +31,7 @@ add_dpa_bonferroni <- function(disproportionality_df, index = "IC", group = "nes
   df[, c("SE_temp", "alpha_bonf", "z_bonf") := NULL]
   df
 }
+
 run_dpa_by_availability <- function(drug_selected, reac_selected, temp_drug, temp_reac,
                                     restrictions, availability_years, demo = Demo) {
   
@@ -358,6 +262,104 @@ render_forest2 <- function(
   return(patchwork::wrap_elements(full = g))
 }
 
+## Indication -----
+Indi_diur <- copy(Indi)
+indi <- "cardiac failure"
+Indi_diur[indi_pt %in% indi_pt_selected, indi_pt := indi]
+
+setDT(Indi_diur)
+
+## Reactions -----
+reac1 <- "Cardiac Arrhythmias"
+reac2 <- "Acute renal failure"
+reac3 <- "Syncope"
+
+Reac_diur <- copy(Reac)
+Reac_diur[pt %in% event_arr_final,  pt := reac1]  # AR
+Reac_diur[pt %in% event_ren_final, pt := reac2]   # REN
+Reac_diur[pt %in% event_syn_final, pt := reac3]   # SYN
+
+### Reaction manipulation -----
+Reac_temp <- copy(Reac_diur)
+reac_selected <- list(
+  "Cardiac Arrhythmias" = as.list("Cardiac Arrhythmias"),
+  "Acute renal failure" = as.list("Acute renal failure"),
+  "Syncope" = as.list("Syncope"))
+
+
+## Drugs ------
+Drug_temp <- copy(Drug_GDMT_source)
+Drug_temp[substance %in% diuretics, substance := "Diuretics"]
+Drug_temp[substance %in% ace_inhibitors, substance := "ACEi"]
+Drug_temp[substance %in% arb,       substance := "ARB"]
+Drug_temp[substance %in% arni,      substance := "ARNI"]
+Drug_temp[substance %in% beta_blockers, substance := "Beta-blockers"]
+Drug_temp[substance %in% mra,       substance := "MRA"]
+Drug_temp[substance %in% sglt,      substance := "SGLT-2"]
+
+Drug_temp[primaryid %in% pids_diuretic_ace  & substance %in% c("Diuretics", "ACEi"),          substance := "Diuretics + ACEi"]
+Drug_temp[primaryid %in% pids_diuretic_arb  & substance %in% c("Diuretics", "ARB"),           substance := "Diuretics + ARB"]
+Drug_temp[primaryid %in% pids_diuretic_arni & substance %in% c("Diuretics", "ARNI"),          substance := "Diuretics + ARNI"]
+Drug_temp[primaryid %in% pids_diuretic_beta & substance %in% c("Diuretics", "Beta-blockers"), substance := "Diuretics + Beta-blockers"]
+Drug_temp[primaryid %in% pids_diuretic_mra  & substance %in% c("Diuretics", "MRA"),           substance := "Diuretics + MRA"]
+Drug_temp[primaryid %in% pids_diuretic_sglt & substance %in% c("Diuretics", "SGLT-2"),        substance := "Diuretics + SGLT-2"]
+
+drug_selected_ace       <- list("Diuretics" = as.list("Diuretics"), "ACEi" = as.list("ACEi"))
+drug_selected_ace_diur  <- list("Diuretics + ACEi" = as.list("Diuretics + ACEi"))
+drug_selected_arb       <- list("Diuretics" = as.list("Diuretics"), "ARB" = as.list("ARB"))
+drug_selected_arb_diur  <- list("Diuretics + ARB" = as.list("Diuretics + ARB"))
+drug_selected_arni      <- list("Diuretics" = as.list("Diuretics"), "ARNI" = as.list("ARNI"))
+drug_selected_arni_diur <- list("Diuretics + ARNI" = as.list("Diuretics + ARNI"))
+drug_selected_beta      <- list("Diuretics" = as.list("Diuretics"), "Beta-blockers" = as.list("Beta-blockers"))
+drug_selected_beta_diur <- list("Diuretics + Beta-blockers" = as.list("Diuretics + Beta-blockers"))
+drug_selected_mra       <- list("Diuretics" = as.list("Diuretics"), "MRA" = as.list("MRA"))
+drug_selected_mra_diur  <- list("Diuretics + MRA" = as.list("Diuretics + MRA"))
+drug_selected_sglt      <- list("Diuretics" = as.list("Diuretics"), "SGLT-2" = as.list("SGLT-2"))
+drug_selected_sglt_diur <- list("Diuretics + SGLT-2" = as.list("Diuretics + SGLT-2"))
+
+## Restrictions -----
+# Isolate single drug classes: exclude reports belonging to >1 class among
+# diuretics, ACEi, ARB, ARNI, beta-blockers, MRA and SGLT-2
+class_pids <- list(
+  "Diuretics"     = pids_diuretics,
+  "ACEi"          = pids_ace,
+  "ARB"           = pids_arb,
+  "ARNI"          = pids_arni,
+  "Beta-blockers" = pids_beta,
+  "MRA"           = pids_mra,
+  "SGLT-2"        = pids_sglt)
+
+class_membership <- rbindlist(lapply(names(class_pids), function(x)
+  data.table(primaryid = class_pids[[x]], class = x)))
+
+pids_intersections <- class_membership[, .(n_classes = uniqueN(class)), by = primaryid][
+  n_classes > 1, primaryid]
+
+pids_inter      <- setdiff(Demo$primaryid, pids_intersections)
+pids_inter_indi <- intersect(pids_inter, pids_indi)
+
+# Diuretic + GDMT combinations: exclude reports containing >1 GDMT class.
+# GDMT_class_count is already created in script 1.
+pids_more_than_one_class <- unique(GDMT_class_count[n_classes > 1, primaryid])
+pids_mono      <- setdiff(Demo$primaryid, pids_more_than_one_class)
+pids_mono_indi <- intersect(pids_mono, pids_indi)
+
+restrictions <- list(
+  "Full classes" = as.list(Demo$primaryid),
+  "HF indication" = as.list(pids_indi),
+  "Isolated classes" = as.list(pids_inter),
+  "Isolated classes & HF indication" = as.list(pids_inter_indi)
+)
+
+restrictions_c <- list(
+  "Full classes" = as.list(Demo$primaryid),
+  "HF indication" = as.list(pids_indi),
+  "One GDMT class" = as.list(pids_mono),
+  "One GDMT class & HF indication" = as.list(pids_mono_indi)
+)
+
+## DPAs -----
+### Compute DPAs -----
 # ACE
 dpa_df_ace <- run_dpa_by_availability(
   drug_selected_ace, reac_selected, Drug_temp, Reac_temp, restrictions,
@@ -492,7 +494,9 @@ p_sglt_mono <- render_forest2(dpa_df_sglt, index = "IC", facet_v = "event", nest
 p_sglt_diur <- render_forest2(dpa_df_sglt_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
 p_sglt <- p_sglt_mono / p_sglt_diur
 
-### Save plots -----
+#### Save plots -----
 plots <- list(ace = p_ace, arb = p_arb, arni = p_arni, beta = p_beta, mra = p_mra, sglt = p_sglt)
 invisible(mapply(function(p, n) ggsave(paste0("results/disproportionality/plots/DPA_", n, ".png"), 
                                        p, width = 22, height = 17, dpi = 300), plots, names(plots)))
+
+# -----
