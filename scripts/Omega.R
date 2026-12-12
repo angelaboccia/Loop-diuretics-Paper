@@ -57,7 +57,7 @@ render_forest_omega <- function(
     legend_position = "right",
     point_size = 8,
     max_cases = NA,
-    xcoord_lims = NA,
+    xcoord_lims = c(-3, 3),
     main = "Forest plot for Omega"
 ) {
   
@@ -196,21 +196,29 @@ render_forest_omega <- function(
     ggplot2::theme(
       text = ggplot2::element_text(size = 17, face = "bold"),
       axis.text = ggplot2::element_text(size = text_size_axis, face = "bold"),
+      axis.text.y = ggplot2::element_text(angle = 90, hjust = .5, vjust = .5),
       axis.title = ggplot2::element_text(size = text_size_axis, face = "bold"),
       plot.title = ggplot2::element_text(size = 17, face = "bold", hjust = 0.5),
       strip.text = ggplot2::element_text(size = text_size_strip, face = "bold"),
       legend.title = ggplot2::element_text(size = 17, face = "bold"),
       legend.text = ggplot2::element_text(size = text_size_legend, face = "bold"),
-      legend.position = if (show_legend) legend_position else "none"
+      legend.position = if (show_legend) legend_position else "none",
+      panel.spacing.x = grid::unit(8, "mm")
     )
   
   if (all(!is.na(xcoord_lims))) {
     p <- p +
-      ggplot2::scale_x_continuous(breaks = seq(-3, 3, by = .5)) +
+      ggplot2::scale_x_continuous(breaks = seq(-3, 3, by = 1)) +
       ggplot2::coord_cartesian(xlim = xcoord_lims, expand = FALSE)
   }
   
-  return(p)
+  g <- ggplot2::ggplotGrob(p)
+  
+  axis_cols <- unique(g$layout$l[grepl("^axis-l", g$layout$name)])
+  axis_cols <- min(axis_cols)
+  g$widths[axis_cols] <- grid::unit(38, "mm")
+  
+  return(patchwork::wrap_elements(full = g))
 }
 
 ## Indication -----
@@ -312,6 +320,7 @@ omega_df_sglt_diur <- run_omega_by_availability(
 
 writexl::write_xlsx(omega_df_sglt_diur, paste0("Omega_sglt_diur.xlsx"))
 
+# Load Omega results -----
 # All df in one .xlsx file, one per sheet
 all_omega_dfs <- list("ACEi + Diuretics" = omega_df_ace_diur,
                       "ARNi + Diuretics" = omega_df_arni_diur,
@@ -323,6 +332,19 @@ all_omega_dfs <- list("ACEi + Diuretics" = omega_df_ace_diur,
 writexl::write_xlsx(all_omega_dfs, paste0("Omega_all.xlsx"))
 
 ## Plots -----
+### Load Omega results -----
+all_omega_dfs <- lapply(readxl::excel_sheets("results/omega/Omega_all.xlsx"),
+                        function(x) data.table::as.data.table(readxl::read_excel("results/omega/Omega_all.xlsx", sheet = x)))
+names(all_omega_dfs) <- readxl::excel_sheets("results/omega/Omega_all.xlsx")
+
+omega_df_ace_diur  <- all_omega_dfs[["ACEi + Diuretics"]]
+omega_df_arb_diur  <- all_omega_dfs[["ARB + Diuretics"]]
+omega_df_arni_diur <- all_omega_dfs[["ARNi + Diuretics"]]
+omega_df_beta_diur <- all_omega_dfs[["Beta-blockers + Diuretics"]]
+omega_df_mra_diur  <- all_omega_dfs[["MRA + Diuretics"]]
+omega_df_sglt_diur <- all_omega_dfs[["SGLT-2 + Diuretics"]]
+
+### Compute plots -----
 # Common point size scale across all combinations
 all_omega_df <- data.table::rbindlist(all_omega_dfs, fill = TRUE)
 max_cases <- max(c(1, all_omega_df$n111), na.rm = TRUE)
