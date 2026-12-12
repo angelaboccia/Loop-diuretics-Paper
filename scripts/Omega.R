@@ -226,9 +226,9 @@ reac2 <- "Acute renal failure"
 reac3 <- "Syncope"
 
 Reac_diur <- copy(Reac)
-Reac_diur[pt %in% event_arr, pt := reac1]   # AR
-Reac_diur[pt %in% event_ren, pt := reac2]   # REN
-Reac_diur[pt %in% event_syn, pt := reac3]   # SYN
+Reac_diur[pt %in% event_arr_final, pt := reac1]   # AR
+Reac_diur[pt %in% event_ren_final, pt := reac2]   # REN
+Reac_diur[pt %in% event_syn_final, pt := reac3]   # SYN
 
 ### Reaction manipulation -----
 Reac_temp <- copy(Reac_diur)
@@ -269,6 +269,7 @@ omega_df_ace_diur <- run_omega_by_availability(
   Drug_temp, Reac_temp, restrictions,
   availability_year = 1981, demo = Demo)
 
+path <- paste0(here::here(), "/projects/Diuretici paper/")
 writexl::write_xlsx(omega_df_ace_diur, paste0("Omega_ace_diur.xlsx"))
 
 # ARNi + Diur
