@@ -197,7 +197,7 @@ render_forest2 <- function(
     ) +
     
     ggplot2::scale_size_continuous(
-      range = c(2.5, 7),
+      range = c(2.5, 5.5),
       guide = "none"
     ) +
     
@@ -236,6 +236,7 @@ render_forest2 <- function(
       strip.text = ggplot2::element_text(size = 17, face = "bold"),
       legend.title = ggplot2::element_text(size = 17, face = "bold"),
       legend.text = ggplot2::element_text(size = 15, face = "bold"),
+      axis.text.x = ggplot2::element_text(size = 18, face = "bold"),
       axis.text.y = ggplot2::element_text(angle = 90, hjust = .5, vjust = .5),
       legend.position = legend_position,
       panel.spacing.x = grid::unit(8, "mm")
@@ -250,8 +251,8 @@ render_forest2 <- function(
   }
   
   p <- p +
-    ggplot2::scale_x_continuous(breaks = seq(-3, 3, by = 1)) +
-    ggplot2::coord_cartesian(xlim = c(-3, 3), expand = FALSE)
+    ggplot2::scale_x_continuous(breaks = seq(-4, 4, by = 1)) +
+    ggplot2::coord_cartesian(xlim = c(-4, 4), expand = FALSE)
   
   g <- ggplot2::ggplotGrob(p)
   
@@ -497,6 +498,6 @@ p_sglt <- p_sglt_mono / p_sglt_diur
 #### Save plots -----
 plots <- list(ace = p_ace, arb = p_arb, arni = p_arni, beta = p_beta, mra = p_mra, sglt = p_sglt)
 invisible(mapply(function(p, n) ggsave(paste0("results/disproportionality/plots/DPA_", n, ".png"), 
-                                       p, width = 22, height = 17, dpi = 300), plots, names(plots)))
+                                       p, width = 18, height = 11, dpi = 300), plots, names(plots)))
 
 # -----

@@ -57,7 +57,7 @@ render_forest_omega <- function(
     legend_position = "right",
     point_size = 8,
     max_cases = NA,
-    xcoord_lims = c(-3, 3),
+    xcoord_lims = c(-1, 1),
     main = "Forest plot for Omega"
 ) {
   
@@ -148,6 +148,11 @@ render_forest_omega <- function(
       drop = FALSE
     ) +
     
+    ggplot2::scale_size_continuous(
+      range = c(2.5, 5.5),
+      guide = "none"
+    ) +
+    
     ggplot2::scale_discrete_manual(
       aesthetics = "stroke",
       values = c(
@@ -196,19 +201,21 @@ render_forest_omega <- function(
     ggplot2::theme(
       text = ggplot2::element_text(size = 17, face = "bold"),
       axis.text = ggplot2::element_text(size = text_size_axis, face = "bold"),
-      axis.text.y = ggplot2::element_text(angle = 90, hjust = .5, vjust = .5),
+      axis.text.y = ggplot2::element_text(angle = 45, hjust = .5, vjust = .5, size = 14),
       axis.title = ggplot2::element_text(size = text_size_axis, face = "bold"),
+      axis.title.x = ggplot2::element_text(size = 18, face = "bold"),
       plot.title = ggplot2::element_text(size = 17, face = "bold", hjust = 0.5),
       strip.text = ggplot2::element_text(size = text_size_strip, face = "bold"),
       legend.title = ggplot2::element_text(size = 17, face = "bold"),
       legend.text = ggplot2::element_text(size = text_size_legend, face = "bold"),
+      axis.text.x = ggplot2::element_text(size = 16, face = "bold"),
       legend.position = if (show_legend) legend_position else "none",
       panel.spacing.x = grid::unit(8, "mm")
     )
   
   if (all(!is.na(xcoord_lims))) {
     p <- p +
-      ggplot2::scale_x_continuous(breaks = seq(-3, 3, by = 1)) +
+      ggplot2::scale_x_continuous(breaks = seq(-1, 1, by = 0.5)) +
       ggplot2::coord_cartesian(xlim = xcoord_lims, expand = FALSE)
   }
   
@@ -218,7 +225,7 @@ render_forest_omega <- function(
   axis_cols <- min(axis_cols)
   g$widths[axis_cols] <- grid::unit(38, "mm")
   
-  return(patchwork::wrap_elements(full = g))
+  return(p)
 }
 
 ## Indication -----
@@ -320,7 +327,6 @@ omega_df_sglt_diur <- run_omega_by_availability(
 
 writexl::write_xlsx(omega_df_sglt_diur, paste0("Omega_sglt_diur.xlsx"))
 
-# Load Omega results -----
 # All df in one .xlsx file, one per sheet
 all_omega_dfs <- list("ACEi + Diuretics" = omega_df_ace_diur,
                       "ARNi + Diuretics" = omega_df_arni_diur,
@@ -349,7 +355,7 @@ omega_df_sglt_diur <- all_omega_dfs[["SGLT-2 + Diuretics"]]
 all_omega_df <- data.table::rbindlist(all_omega_dfs, fill = TRUE)
 max_cases <- max(c(1, all_omega_df$n111), na.rm = TRUE)
 # Common x-axis limits across all combinations
-xcoord_lims <- c(-3, 3)
+xcoord_lims <- c(-1, 1)
 
 # ACE + Diur
 p_omega_ace <- render_forest_omega(
@@ -394,10 +400,18 @@ p_omega_sglt <- render_forest_omega(
   main = "Diuretics + SGLT-2")
 
 ### Save plots -----
+# Single plots
 plots <- list(ace = p_omega_ace, arb = p_omega_arb,
               arni = p_omega_arni, beta = p_omega_beta,
               mra = p_omega_mra, sglt = p_omega_sglt)
 
-invisible(mapply(function(p, n) ggplot2::ggsave(paste0("results/omega/Omega_", n, ".png"), p, width = 18, height = 11, dpi = 300), plots, names(plots)))
+invisible(mapply(function(p, n) ggplot2::ggsave(paste0("results/omega/plots/Omega_", n, ".png"), 
+                                                p, width = 12, height = 8, dpi = 300), plots, names(plots)))
+
+# Combined plot
+p_omega_all <- patchwork::wrap_plots(plots, ncol = 3, nrow = 2, guides = "collect", axes = "collect_y") & 
+  ggplot2::theme(legend.position = "bottom", plot.margin = ggplot2::margin(5, 12, 5, 12, unit = "mm"))
+
+ggplot2::ggsave("results/omega/plots/Omega_all.png", p_omega_all, width = 18, height = 10, dpi = 300)
 
 # -----
