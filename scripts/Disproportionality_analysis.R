@@ -102,8 +102,8 @@ render_forest2 <- function(
     
     disproportionality_df[, shape_group :=
                             data.table::fifelse(
-                              grepl("HF", as.character(nested_plot)),
-                              "HF",
+                              grepl("CF", as.character(nested_plot)),
+                              "CF",
                               "Raw"
                             )
     ]
@@ -135,7 +135,7 @@ render_forest2 <- function(
   nested_levels <- levels(disproportionality_df$nested_plot)
   
   legend_shapes <- ifelse(
-    grepl("HF", nested_levels),
+    grepl("CF", nested_levels),
     24,
     21
   )
@@ -182,7 +182,7 @@ render_forest2 <- function(
     ggplot2::scale_shape_manual(
       values = c(
         "Raw" = 21,
-        "HF" = 24
+        "CF" = 24
       )
     ) +
     
@@ -346,16 +346,16 @@ pids_mono_indi <- intersect(pids_mono, pids_indi)
 
 restrictions <- list(
   "Full classes" = as.list(Demo$primaryid),
-  "HF indication" = as.list(pids_indi),
+  "CF indication" = as.list(pids_indi),
   "Isolated classes" = as.list(pids_inter),
-  "Isolated classes & HF indication" = as.list(pids_inter_indi)
+  "Isolated classes & CF indication" = as.list(pids_inter_indi)
 )
 
 restrictions_c <- list(
   "Full classes" = as.list(Demo$primaryid),
-  "HF indication" = as.list(pids_indi),
+  "CF indication" = as.list(pids_indi),
   "One GDMT class" = as.list(pids_mono),
-  "One GDMT class & HF indication" = as.list(pids_mono_indi)
+  "One GDMT class & CF indication" = as.list(pids_mono_indi)
 )
 
 ## DPAs -----
