@@ -273,10 +273,11 @@ pt_reac_indi <- unique(temp_indi[pt %in% all_pt][,.N,by = pt][order(-N)])
 # -----
 
 # Descriptive analysis -----
-# Descriptive over cases per HF ------------------------------------------------
-#path <- paste0(here::here(), "/projects/Diuretici paper/results/")
-descriptive(pids_cases = pids_diuretic_GDMT_indi, drug = diuretics, 
-            file_name = paste0(path, "descriptive_diur_GDMT_indi.xlsx"))
+# Descriptive over full cases and CF cases ------------------------------------------------
+descriptive(pids_cases = pids_diuretics, drug = diuretics, file_name = paste0("results/descriptive/descriptive_diur.xlsx"))
+descriptive(pids_cases = pids_diuretics_indi, drug = diuretics, file_name = paste0("results/descriptive/descriptive_diur_indi.xlsx"))
+descriptive(pids_cases = pids_diuretic_GDMT, drug = diuretics, file_name = paste0("results/descriptive/descriptive_diur_GDMT.xlsx"))
+descriptive(pids_cases = pids_diuretic_GDMT_indi, drug = diuretics, file_name = paste0("results/descriptive/descriptive_diur_GDMT_indi.xlsx"))
 
 # GDMT classes combinations frequencies ----------------------------------------
 # Raw
