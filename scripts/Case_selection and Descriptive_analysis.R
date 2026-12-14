@@ -279,7 +279,8 @@ descriptive(pids_cases = pids_diuretics_indi, drug = diuretics, file_name = past
 descriptive(pids_cases = pids_diuretic_GDMT, drug = diuretics, file_name = paste0("results/descriptive/descriptive_diur_GDMT.xlsx"))
 descriptive(pids_cases = pids_diuretic_GDMT_indi, drug = diuretics, file_name = paste0("results/descriptive/descriptive_diur_GDMT_indi.xlsx"))
 
-# GDMT classes combinations frequencies ----------------------------------------
+# Drug classes descriptives -----
+## GDMT classes combinations frequencies ----------------------------------------
 # Raw
 GDMT_class_list      <- Drug_GDMT[!is.na(class), .(n_classes = uniqueN(class),
                                                    classes = paste(sort(unique(class)), collapse = " + ")),
@@ -297,7 +298,7 @@ combo_counts_indi      <- GDMT_class_list_indi[, .(n_primaryid = .N), by = .(n_c
   order(n_classes, -n_primaryid)][, percentage := round((n_primaryid / sum(n_primaryid)) * 100, 2)]
 
 
-# GDMT classes combinations with diuretics ----
+## GDMT classes combinations with diuretics ----
 # Raw
 GDMT_combinations <- GDMT_class_list[
   primaryid %in% pids_diuretic_GDMT][
@@ -317,7 +318,7 @@ GDMT_combinations_indi <- GDMT_class_list_indi[
 # write_xlsx(GDMT_combinations, paste0(path, "diuretic_concomitant_GDMT_classes_combinations.xlsx"))
 # write_xlsx(GDMT_combinations_indi, paste0(path, "diuretic_concomitant_GDMT_classes_combinations_indi.xlsx"))
 
-# Full GDMT classes concomitant with diuretics ----
+## Full GDMT classes concomitant with diuretics ----
 # Raw
 GDMT_classes_full <- Drug_GDMT[
   primaryid %in% pids_diuretic_GDMT &
@@ -343,7 +344,7 @@ GDMT_classes_full_indi <- Drug_GDMT_indi[
 # write_xlsx(GDMT_classes_full, paste0(path, "diuretic_concomitant_GDMT_classes_full.xlsx"))
 # write_xlsx(GDMT_classes_full_indi, paste0(path, "diuretic_concomitant_GDMT_classes_full_indi.xlsx"))
 
-# GDMT substances concomitant with diuretics ----
+## GDMT substances concomitant with diuretics ----
 # Raw
 concomitant <- Drug_GDMT[
   primaryid %in% pids_diuretic_GDMT &
@@ -375,7 +376,7 @@ concomitant_perc_indi <- concomitant_indi[
 # write_xlsx(concomitant_perc, paste0(path, "diuretic_concomitant_GDMT_drugs.xlsx"))
 # write_xlsx(concomitant_perc_indi, paste0(path, "diuretic_concomitant_GDMT_drugs_indi.xlsx"))
 
-# Number of concomitant GDMT classes with diuretics ----
+## Number of concomitant GDMT classes with diuretics ----
 # Raw
 class_counts <- concomitant[!is.na(class), .(n_classes = uniqueN(class)), by = primaryid]
 total_patients <- uniqueN(class_counts$primaryid)
@@ -409,7 +410,8 @@ summary_counts_indi <- data.table(
 # write_xlsx(summary_counts, paste0(path, "diuretic_number_GDMT_classes.xlsx"))
 # write_xlsx(summary_counts_indi, paste0(path, "diuretic_number_GDMT_classes_indi.xlsx"))
 
-# Reports with at least one selected event ----
+# ADRs and Comorbidities descriptives -----
+## Reports with at least one selected event ----
 report_selected_events_indi <- unique(Reac[primaryid %in% pids_diuretic_GDMT_indi & pt %in% all_pt]$primaryid)
 
 ## Percentage of reports with the three classes of events ----
@@ -524,7 +526,7 @@ write_xlsx(reac_reporter_ren, paste0(path, "type_of_reporter_renal_failure.xlsx"
 write_xlsx(reac_reporter_syn, paste0(path, "type_of_reporter_syncope.xlsx"))
 write_xlsx(events_summary, paste0(path, "events_summary.xlsx"))
 
-# Full GDMT classes concomitant with diuretics, by reaction ----
+## Full GDMT classes concomitant with diuretics, by reaction ----
 # Raw
 get_GDMT_classes_full <- function(data, pids, denominator) {
   data[
@@ -580,7 +582,31 @@ write_xlsx(list("Cardiac Arrhythmias" = GDMT_classes_full_AR_indi,
                 "Syncope" = GDMT_classes_full_SYN_indi), 
            paste0 (path, "diuretic_concomitant_GDMT_classes_full_by_reaction_indi.xlsx"))
 
-# Comorbidities ----------------------------------------------------------------
+## Most frequently reported reactions -----
+event_reported <- merge(
+  Reac[primaryid %in% pids_diuretic_GDMT_indi,
+       .(N = uniqueN(primaryid)),
+       by = pt],
+  MedDRA[, .(pt, hlt)],
+  by = "pt",
+  all.x = TRUE)[
+    !is.na(hlt)][
+      , N_hlt := sum(N),
+      by = hlt][
+        order(-N_hlt, -N)][
+          , .(pt = paste0(pt, " (N = ", N, ")", collapse = "; ")),
+          by = .(hlt, N_hlt)][
+            order(-N_hlt)]
+
+## Most frequently reported individual reactions -----
+event_reported_pt <- Reac[
+  primaryid %in% pids_diuretic_GDMT_indi,
+  .(N = uniqueN(primaryid)),
+  by = pt][
+    order(-N)][
+      , percentage := round((N / uniqueN(pids_diuretic_GDMT_indi)) * 100, 2)]
+
+## Comorbidities ----------------------------------------------------------------
 temp <- left_join(Drug[primaryid %in% pids_diuretic_GDMT_indi],
                   Indi[primaryid %in% pids_diuretic_GDMT_indi],
                   by = "primaryid")
@@ -595,7 +621,8 @@ other_indi <- temp[
       , percentage := round((N / uniqueN(temp$primaryid)) * 100, 2)]
 
 
-# Distribution of reports over time -----
+# Trends -----
+## Distribution of reports over time -----
 pids_diuretics_indi_ <- setdiff(pids_diuretics_indi, pids_diuretic_GDMT_indi)
 pids_GDMT_indi_    <- setdiff(pids_GDMT_indi, pids_diuretic_GDMT_indi)
 
@@ -606,12 +633,12 @@ Reac_temp_indi2[pt %in% event_arr_final, event := "Cardiac Arrhythmias"]
 Reac_temp_indi2[pt %in% event_ren_final, event := "Acute renal failure"]
 Reac_temp_indi2[pt %in% event_syn_final, event := "Syncope"]
 
-# Trend datasets -----
+## Trend datasets -----
 get_year_counts <- function(pids, label) {
   copy(Demo)[primaryid %in% pids,
              year := as.numeric(substr(init_fda_dt, 1, 4))
-  ][!is.na(year),
-    .N, by = year
+  ][primaryid %in% pids,
+    .(N = uniqueN(primaryid)), by = year
   ][, group := label]
 }
 
@@ -648,8 +675,9 @@ df_reac_AR  <- get_trend_data("Cardiac Arrhythmias")
 df_reac_REN <- get_trend_data("Acute renal failure")
 df_reac_SYN <- get_trend_data("Syncope")
 
-# Plots -----
+## Plots -----
 plot_trend <- function(data, colors, hide_x = FALSE) {
+  data <- data[!is.na(year)]
   
   approval_years <- data.frame(
     class = c("MRA", "Loop diuretics", "Beta-blockers", "ACE inhibitors", "ARBs", "SGLT-2 inhibitors", "ARNI"),
@@ -661,8 +689,8 @@ plot_trend <- function(data, colors, hide_x = FALSE) {
     geom_vline(data = approval_years, aes(xintercept = year), inherit.aes = FALSE,
                linetype = "dashed", linewidth = .7, colour = "gray40") +
     geom_text(data = approval_years, aes(x = year, y = Inf, label = paste0(class, " (", year, ")")),
-              inherit.aes = FALSE, angle = 90, vjust = 1.2, hjust = 1, size = 3.5, fontface = "bold") +
-    geom_line(linewidth = 2.6) +
+              inherit.aes = FALSE, angle = 90, vjust = 1.2, hjust = 1, size = 4.5, fontface = "bold") +
+    geom_line(linewidth = 1.8) +
     geom_point(size = 4) +
     scale_color_manual(values = colors) +
     scale_y_continuous(limits = c(0, max(data$N) * 1.1)) +
@@ -674,13 +702,15 @@ plot_trend <- function(data, colors, hide_x = FALSE) {
     theme_bw(base_size = 15) +
     theme(
       text = element_text(size = 17, face = "bold"),
-      axis.title = element_text(size = 17, face = "bold"),
-      axis.text = element_text(size = 15, face = "bold", angle = 45),
+      axis.title = element_text(size = 20, face = "bold"),
+      axis.text = element_text(size = 17, face = "bold"),
+      axis.text.x = element_text(angle = 45, hjust = 1),
       legend.text = element_text(size = 15, face = "bold"),
       legend.title = element_text(size = 17, face = "bold"),
-      legend.position = c(0.2, 0.8),
-      legend.background = element_rect(fill = "white", color = "black", size = 0.5),
-      legend.key.size = unit(2, "lines")
+      legend.position = "bottom",
+      legend.background = element_rect(fill = "white", color = NA),
+      legend.key.size = unit(1.5, "lines"),
+      plot.margin = margin(5, 12, 5, 12, unit = "mm")
     )
   
   if (hide_x) {
@@ -695,35 +725,40 @@ plot_trend <- function(data, colors, hide_x = FALSE) {
   
   p
 }
-plot_drugs <- plot_trend(df_drugs, c("Diuretics" = "green3",
-                                     "GDMTs" = "seagreen3", "Diuretics + GDMTs" = "darkgreen"),
-                         hide_x = TRUE)
 
-plot_reac_AR <- plot_trend(df_reac_AR, c("Diuretics" = "blue3",
-                                         "GDMTs" = "steelblue3", "Diuretics + GDMTs" = "grey50"),
-                           hide_x = TRUE)
+plot_drugs <- plot_trend(df_drugs, c("Diuretics" = "#F8766D", 
+                                     "GDMTs" = "#00BFC4", 
+                                     "Diuretics + GDMTs" = "#7CAE00"), hide_x = TRUE)
 
-plot_reac_REN <- plot_trend(df_reac_REN, c("Diuretics" = "coral",
-                                           "GDMTs" = "indianred3", "Diuretics + GDMTs" = "purple"))
+plot_reac_AR <- plot_trend(df_reac_AR, c("Diuretics" = "#F8766D", 
+                                         "GDMTs" = "#00BFC4", 
+                                         "Diuretics + GDMTs" = "#7CAE00"), hide_x = TRUE)
 
-plot_reac_SYN <- plot_trend(df_reac_SYN, c("Diuretics" = "goldenrod1",
-                                           "GDMTs" = "goldenrod4", "Diuretics + GDMTs" = "orangered"))
+plot_reac_REN <- plot_trend(df_reac_REN, c("Diuretics" = "#F8766D", 
+                                           "GDMTs" = "#00BFC4", 
+                                           "Diuretics + GDMTs" = "#7CAE00"))
 
-# Combined trend plot -----
+plot_reac_SYN <- plot_trend(df_reac_SYN, c("Diuretics" = "#F8766D", 
+                                           "GDMTs" = "#00BFC4", 
+                                           "Diuretics + GDMTs" = "#7CAE00"))
+
+## Combined trend plot -----
 combined_trend_plot <- (plot_drugs + plot_reac_AR) / (plot_reac_REN + plot_reac_SYN) +
+  plot_layout(guides = "collect") +
   plot_annotation(
     title = "Distribution of reports over time",
     subtitle = "Full available period, conditioned by indication (Cardiac failure)",
     theme = theme(
       plot.title = element_text(size = 22, face = "bold"),
-      plot.subtitle = element_text(size = 16, face = "bold")))
+      plot.subtitle = element_text(size = 16, face = "bold"))) &
+  theme(legend.position = "bottom")
 
-ggsave(paste0(path, "combined_trends.tiff"),
+ggsave(paste0("results/descriptive/combined_trends.tiff"),
        plot = combined_trend_plot,
        width = 20, height = 16, units = "in",
        dpi = 1000, compression = "lzw")
 
-# Summary of reports over time -----
+## Summary of reports over time -----
 trend_summary <- rbindlist(list(
   copy(df_drugs)[, event := "All ADRs"],
   copy(df_reac_AR)[, event := "Cardiac Arrhythmias"],
@@ -734,7 +769,7 @@ trend_summary <- rbindlist(list(
 setcolorder(trend_summary, c("event", "group", "year", "N"))
 setorder(trend_summary, event, group, year)
 
-# Total reports by treatment group and event -----
+## Total reports by treatment group and event -----
 trend_totals <- trend_summary[
   , .(N = sum(N)),
   by = .(event, group)][
@@ -742,35 +777,12 @@ trend_totals <- trend_summary[
     by = event][
       order(event, -N)]
 
-# Most frequently reported reactions -----
-event_reported <- merge(
-  Reac[primaryid %in% pids_diuretic_GDMT_indi,
-       .(N = uniqueN(primaryid)),
-       by = pt],
-  MedDRA[, .(pt, hlt)],
-  by = "pt",
-  all.x = TRUE)[
-    !is.na(hlt)][
-      , N_hlt := sum(N),
-      by = hlt][
-        order(-N_hlt, -N)][
-          , .(pt = paste0(pt, " (N = ", N, ")", collapse = "; ")),
-          by = .(hlt, N_hlt)][
-            order(-N_hlt)]
-
-# Most frequently reported individual reactions -----
-event_reported_pt <- Reac[
-  primaryid %in% pids_diuretic_GDMT_indi,
-  .(N = uniqueN(primaryid)),
-  by = pt][
-    order(-N)][
-      , percentage := round((N / uniqueN(pids_diuretic_GDMT_indi)) * 100, 2)]
-
-write_xlsx(other_indi, paste0(path, "Most_reported_comorbidities.xlsx"))
-write_xlsx(trend_summary, paste0(path, "reports_over_time.xlsx"))
-write_xlsx(trend_totals, paste0(path, "reports_over_time_summary.xlsx"))
-write_xlsx(event_reported, paste0(path, "Most_reported_reac.xlsx"))
-write_xlsx(event_reported_pt, paste0(path, "Most_reported_reac_PT.xlsx"))
+# Save -----
+write_xlsx(other_indi, paste0("results/descriptive/Most_reported_comorbidities.xlsx"))
+write_xlsx(trend_summary, paste0("results/descriptive/reports_over_time.xlsx"))
+write_xlsx(trend_totals, paste0("results/descriptive/reports_over_time_summary.xlsx"))
+write_xlsx(event_reported, paste0("results/descriptive/Most_reported_reac.xlsx"))
+write_xlsx(event_reported_pt, paste0("results/descriptive/Most_reported_reac_PT.xlsx"))
 
 # -----
 
