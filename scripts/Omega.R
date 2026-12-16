@@ -72,7 +72,7 @@ render_forest_omega <- function(
   omega_df[, nested_plot :=
              factor(
                vals,
-               levels = c("Full dataset", "Cardiac failure Indication")
+               levels = c("Full dataset", "Heart failure Indication")
              )
   ]
   
@@ -134,7 +134,7 @@ render_forest_omega <- function(
     ggplot2::scale_shape_manual(
       values = c(
         "Full dataset" = 21,
-        "Cardiac failure Indication" = 24
+        "Heart failure Indication" = 24
       )
     ) +
     
@@ -273,7 +273,7 @@ drug_selected_sglt <- list("SGLT-2" = as.list("SGLT-2"))
 ## Restrictions -----
 restrictions <- list(
   "Full dataset" = as.list(Demo$primaryid),
-  "Cardiac failure Indication" = as.list(pids_indi)
+  "Heart failure Indication" = as.list(pids_indi)
 )
 
 ## Compute omegas -----
@@ -329,9 +329,7 @@ writexl::write_xlsx(omega_df_sglt_diur, paste0("Omega_sglt_diur.xlsx"))
 
 ## Plots -----
 ### Load Omega results for plots -----
-omega_path <- "results/omega/"
-
-load_omega <- function(x) {data.table::as.data.table(readxl::read_excel(file.path(omega_path, paste0("Omega_", x, ".xlsx"))))}
+load_omega <- function(x) {data.table::as.data.table(readxl::read_excel(file.path("results/omega/", paste0("Omega_", x, ".xlsx"))))}
 
 omega_df_ace_diur  <- load_omega("ace_diur")
 omega_df_arb_diur  <- load_omega("arb_diur")
