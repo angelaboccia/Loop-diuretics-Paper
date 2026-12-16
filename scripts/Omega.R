@@ -276,8 +276,7 @@ restrictions <- list(
   "Cardiac failure Indication" = as.list(pids_indi)
 )
 
-## Omegas -----
-### Compute Omegas -----
+## Compute omegas -----
 # ACE + Diur
 omega_df_ace_diur <- run_omega_by_availability(
   drug_selected_diur, drug_selected_ace, reac_selected,
@@ -327,6 +326,20 @@ omega_df_sglt_diur <- run_omega_by_availability(
 
 writexl::write_xlsx(omega_df_sglt_diur, paste0("Omega_sglt_diur.xlsx"))
 
+
+## Plots -----
+### Load Omega results for plots -----
+omega_path <- "results/omega/"
+
+load_omega <- function(x) {data.table::as.data.table(readxl::read_excel(file.path(omega_path, paste0("Omega_", x, ".xlsx"))))}
+
+omega_df_ace_diur  <- load_omega("ace_diur")
+omega_df_arb_diur  <- load_omega("arb_diur")
+omega_df_arni_diur <- load_omega("arni_diur")
+omega_df_beta_diur <- load_omega("beta_diur")
+omega_df_mra_diur  <- load_omega("mra_diur")
+omega_df_sglt_diur <- load_omega("sglt_diur")
+
 # All df in one .xlsx file, one per sheet
 all_omega_dfs <- list("ACEi + Diuretics" = omega_df_ace_diur,
                       "ARNi + Diuretics" = omega_df_arni_diur,
@@ -336,19 +349,6 @@ all_omega_dfs <- list("ACEi + Diuretics" = omega_df_ace_diur,
                       "SGLT-2 + Diuretics" = omega_df_sglt_diur )
 
 writexl::write_xlsx(all_omega_dfs, paste0("Omega_all.xlsx"))
-
-## Plots -----
-### Load Omega results -----
-all_omega_dfs <- lapply(readxl::excel_sheets("results/omega/Omega_all.xlsx"),
-                        function(x) data.table::as.data.table(readxl::read_excel("results/omega/Omega_all.xlsx", sheet = x)))
-names(all_omega_dfs) <- readxl::excel_sheets("results/omega/Omega_all.xlsx")
-
-omega_df_ace_diur  <- all_omega_dfs[["ACEi + Diuretics"]]
-omega_df_arb_diur  <- all_omega_dfs[["ARB + Diuretics"]]
-omega_df_arni_diur <- all_omega_dfs[["ARNi + Diuretics"]]
-omega_df_beta_diur <- all_omega_dfs[["Beta-blockers + Diuretics"]]
-omega_df_mra_diur  <- all_omega_dfs[["MRA + Diuretics"]]
-omega_df_sglt_diur <- all_omega_dfs[["SGLT-2 + Diuretics"]]
 
 ### Compute plots -----
 # Common point size scale across all combinations

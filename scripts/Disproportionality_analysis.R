@@ -102,8 +102,8 @@ render_forest2 <- function(
     
     disproportionality_df[, shape_group :=
                             data.table::fifelse(
-                              grepl("CF", as.character(nested_plot)),
-                              "CF",
+                              grepl("HF", as.character(nested_plot)),
+                              "HF",
                               "Raw"
                             )
     ]
@@ -135,7 +135,7 @@ render_forest2 <- function(
   nested_levels <- levels(disproportionality_df$nested_plot)
   
   legend_shapes <- ifelse(
-    grepl("CF", nested_levels),
+    grepl("HF", nested_levels),
     24,
     21
   )
@@ -182,7 +182,7 @@ render_forest2 <- function(
     ggplot2::scale_shape_manual(
       values = c(
         "Raw" = 21,
-        "CF" = 24
+        "HF" = 24
       )
     ) +
     
@@ -237,7 +237,7 @@ render_forest2 <- function(
       legend.title = ggplot2::element_text(size = 17, face = "bold"),
       legend.text = ggplot2::element_text(size = 15, face = "bold"),
       axis.text.x = ggplot2::element_text(size = 18, face = "bold"),
-      axis.text.y = ggplot2::element_text(angle = 90, hjust = .5, vjust = .5),
+      axis.text.y = ggplot2::element_text(angle = 45, hjust = .5, vjust = .5),
       legend.position = legend_position,
       panel.spacing.x = grid::unit(8, "mm")
     )
@@ -298,12 +298,22 @@ Drug_temp[substance %in% beta_blockers,  substance := "Beta-blockers"]
 Drug_temp[substance %in% mra,            substance := "MRA"]
 Drug_temp[substance %in% sglt,           substance := "SGLT-2"]
 
-Drug_temp[primaryid %in% pids_diuretic_ace  & substance %in% c("Diuretics", "ACEi"),          substance := "Diuretics + ACEi"]
-Drug_temp[primaryid %in% pids_diuretic_arb  & substance %in% c("Diuretics", "ARB"),           substance := "Diuretics + ARB"]
-Drug_temp[primaryid %in% pids_diuretic_arni & substance %in% c("Diuretics", "ARNI"),          substance := "Diuretics + ARNI"]
-Drug_temp[primaryid %in% pids_diuretic_beta & substance %in% c("Diuretics", "Beta-blockers"), substance := "Diuretics + Beta-blockers"]
-Drug_temp[primaryid %in% pids_diuretic_mra  & substance %in% c("Diuretics", "MRA"),           substance := "Diuretics + MRA"]
-Drug_temp[primaryid %in% pids_diuretic_sglt & substance %in% c("Diuretics", "SGLT-2"),        substance := "Diuretics + SGLT-2"]
+# Drug_temp[primaryid %in% pids_diuretic_ace  & substance %in% c("Diuretics", "ACEi"),          substance := "Diuretics + ACEi"]
+# Drug_temp[primaryid %in% pids_diuretic_arb  & substance %in% c("Diuretics", "ARB"),           substance := "Diuretics + ARB"]
+# Drug_temp[primaryid %in% pids_diuretic_arni & substance %in% c("Diuretics", "ARNI"),          substance := "Diuretics + ARNI"]
+# Drug_temp[primaryid %in% pids_diuretic_beta & substance %in% c("Diuretics", "Beta-blockers"), substance := "Diuretics + Beta-blockers"]
+# Drug_temp[primaryid %in% pids_diuretic_mra  & substance %in% c("Diuretics", "MRA"),           substance := "Diuretics + MRA"]
+# Drug_temp[primaryid %in% pids_diuretic_sglt & substance %in% c("Diuretics", "SGLT-2"),        substance := "Diuretics + SGLT-2"]
+
+Drug_temp <- rbindlist(list(
+  Drug_temp,
+  Drug_temp[primaryid %in% pids_diuretic_ace  & substance == "Diuretics"][, substance := "Diuretics + ACEi"],
+  Drug_temp[primaryid %in% pids_diuretic_arb  & substance == "Diuretics"][, substance := "Diuretics + ARB"],
+  Drug_temp[primaryid %in% pids_diuretic_arni & substance == "Diuretics"][, substance := "Diuretics + ARNI"],
+  Drug_temp[primaryid %in% pids_diuretic_beta & substance == "Diuretics"][, substance := "Diuretics + Beta-blockers"],
+  Drug_temp[primaryid %in% pids_diuretic_mra  & substance == "Diuretics"][, substance := "Diuretics + MRA"],
+  Drug_temp[primaryid %in% pids_diuretic_sglt & substance == "Diuretics"][, substance := "Diuretics + SGLT-2"]
+), use.names = TRUE)
 
 drug_selected_ace       <- list("Diuretics" = as.list("Diuretics"), "ACEi" = as.list("ACEi"))
 drug_selected_ace_diur  <- list("Diuretics + ACEi" = as.list("Diuretics + ACEi"))
@@ -347,16 +357,16 @@ pids_mono_indi <- intersect(pids_mono, pids_indi)
 
 restrictions <- list(
   "Full classes" = as.list(Demo$primaryid),
-  "CF indication" = as.list(pids_indi),
+  "HF indication" = as.list(pids_indi),
   "Isolated classes" = as.list(pids_inter),
-  "Isolated classes & CF indication" = as.list(pids_inter_indi)
+  "Isolated classes & HF indication" = as.list(pids_inter_indi)
 )
 
 restrictions_c <- list(
   "Full classes" = as.list(Demo$primaryid),
-  "CF indication" = as.list(pids_indi),
+  "HF indication" = as.list(pids_indi),
   "One GDMT class" = as.list(pids_mono),
-  "One GDMT class & CF indication" = as.list(pids_mono_indi)
+  "One GDMT class & HF indication" = as.list(pids_mono_indi)
 )
 
 ## DPAs -----
@@ -366,85 +376,100 @@ dpa_df_ace <- run_dpa_by_availability(
   drug_selected_ace, reac_selected, Drug_temp, Reac_temp, restrictions,
   availability_years = c("Diuretics" = 1966, "ACEi" = 1981), demo = Demo)
 
-#path <- paste0(here::here(), "/projects/Loop-diuretics-Paper/results/disproportionality")
-write_xlsx(dpa_df_ace, paste0(path, "DPA_ace.xlsx"))
+write_xlsx(dpa_df_ace, paste0("results/disproportionality/DPA_ace.xlsx"))
 
 # ACE + Diur
 dpa_df_ace_diur <- run_dpa_by_availability(
   drug_selected_ace_diur, reac_selected, Drug_temp, Reac_temp, restrictions_c,
   availability_years = c("Diuretics + ACEi" = 1981), demo = Demo)
 
-write_xlsx(dpa_df_ace_diur, paste0("DPA_ace_diur.xlsx"))
+write_xlsx(dpa_df_ace_diur, paste0("results/disproportionality/DPA_ace_diur.xlsx"))
 
 # ARNi
 dpa_df_arni <- run_dpa_by_availability(
   drug_selected_arni, reac_selected, Drug_temp, Reac_temp, restrictions,
   availability_years = c("Diuretics" = 1966, "ARNI" = 2015), demo = Demo)
 
-write_xlsx(dpa_df_arni, paste0("DPA_arni.xlsx"))
+write_xlsx(dpa_df_arni, paste0("results/disproportionality/DPA_arni.xlsx"))
 
 # ARNi + Diur
 dpa_df_arni_diur <- run_dpa_by_availability(
   drug_selected_arni_diur, reac_selected, Drug_temp, Reac_temp, restrictions_c,
   availability_years = c("Diuretics + ARNI" = 2015), demo = Demo)
 
-write_xlsx(dpa_df_arni_diur, paste0("DPA_arni_diur.xlsx"))
+write_xlsx(dpa_df_arni_diur, paste0("results/disproportionality/DPA_arni_diur.xlsx"))
 
 # ARB
 dpa_df_arb <- run_dpa_by_availability(
   drug_selected_arb, reac_selected, Drug_temp, Reac_temp, restrictions,
   availability_years = c("Diuretics" = 1966, "ARB" = 1996), demo = Demo)
 
-write_xlsx(dpa_df_arb, paste0("DPA_arb.xlsx"))
+write_xlsx(dpa_df_arb, paste0("results/disproportionality/DPA_arb.xlsx"))
 
 # ARB + Diur
 dpa_df_arb_diur <- run_dpa_by_availability(
   drug_selected_arb_diur, reac_selected, Drug_temp, Reac_temp, restrictions_c,
   availability_years = c("Diuretics + ARB" = 1996), demo = Demo)
 
-write_xlsx(dpa_df_arb_diur, paste0("DPA_arb_diur.xlsx"))
+write_xlsx(dpa_df_arb_diur, paste0("results/disproportionality/DPA_arb_diur.xlsx"))
 
 # Beta-blockers
 dpa_df_beta <- run_dpa_by_availability(
   drug_selected_beta, reac_selected, Drug_temp, Reac_temp, restrictions,
   availability_years = c("Diuretics" = 1966, "Beta-blockers" = 1978), demo = Demo)
 
-write_xlsx(dpa_df_beta, paste0("DPA_beta.xlsx"))
+write_xlsx(dpa_df_beta, paste0("results/disproportionality/DPA_beta.xlsx"))
 
 # Beta-blockers + Diur
 dpa_df_beta_diur <- run_dpa_by_availability(
   drug_selected_beta_diur, reac_selected, Drug_temp, Reac_temp, restrictions_c,
   availability_years = c("Diuretics + Beta-blockers" = 1978), demo = Demo)
 
-write_xlsx(dpa_df_beta_diur, paste0("DPA_beta_diur.xlsx"))
+write_xlsx(dpa_df_beta_diur, paste0("results/disproportionality/DPA_beta_diur.xlsx"))
 
 # MRA
 dpa_df_mra <- run_dpa_by_availability(
   drug_selected_mra, reac_selected, Drug_temp, Reac_temp, restrictions,
   availability_years = c("Diuretics" = 1966, "MRA" = 1960), demo = Demo)
 
-write_xlsx(dpa_df_mra, paste0("DPA_mra.xlsx"))
+write_xlsx(dpa_df_mra, paste0("results/disproportionality/DPA_mra.xlsx"))
 
 # MRA + Diur
 dpa_df_mra_diur <- run_dpa_by_availability(
   drug_selected_mra_diur, reac_selected, Drug_temp, Reac_temp, restrictions_c,
   availability_years = c("Diuretics + MRA" = 1966), demo = Demo)
 
-write_xlsx(dpa_df_mra_diur, paste0("DPA_mra_diur.xlsx"))
+write_xlsx(dpa_df_mra_diur, paste0("results/disproportionality/DPA_mra_diur.xlsx"))
 
 # SGLT-2
 dpa_df_sglt <- run_dpa_by_availability(
   drug_selected_sglt, reac_selected, Drug_temp, Reac_temp, restrictions,
   availability_years = c("Diuretics" = 1966, "SGLT-2" = 2013), demo = Demo)
 
-write_xlsx(dpa_df_sglt, paste0("DPA_sglt.xlsx"))
+write_xlsx(dpa_df_sglt, paste0("results/disproportionality/DPA_sglt.xlsx"))
 
 # SGLT-2 + Diur
 dpa_df_sglt_diur <- run_dpa_by_availability(
   drug_selected_sglt_diur, reac_selected, Drug_temp, Reac_temp, restrictions_c,
   availability_years = c("Diuretics + SGLT-2" = 2013), demo = Demo)
 
-write_xlsx(dpa_df_sglt_diur, paste0("DPA_sglt_diur.xlsx"))
+write_xlsx(dpa_df_sglt_diur, paste0("results/disproportionality/DPA_sglt_diur.xlsx"))
+
+### Load DPA results for plots -----
+load_dpa <- function(x) {data.table::as.data.table(readxl::read_excel(file.path("results/disproportionality/", paste0("DPA_", x, ".xlsx"))))}
+
+dpa_df_ace       <- load_dpa("ace")
+dpa_df_ace_diur  <- load_dpa("ace_diur")
+dpa_df_arb       <- load_dpa("arb")
+dpa_df_arb_diur  <- load_dpa("arb_diur")
+dpa_df_arni      <- load_dpa("arni")
+dpa_df_arni_diur <- load_dpa("arni_diur")
+dpa_df_beta      <- load_dpa("beta")
+dpa_df_beta_diur <- load_dpa("beta_diur")
+dpa_df_mra       <- load_dpa("mra")
+dpa_df_mra_diur  <- load_dpa("mra_diur")
+dpa_df_sglt      <- load_dpa("sglt")
+dpa_df_sglt_diur <- load_dpa("sglt_diur")
 
 # All df in one .xlsx file, one per sheet
 all_dpa_dfs <- list("ACEi mono" = dpa_df_ace, "ACEi + Diuretics" = dpa_df_ace_diur,
@@ -454,28 +479,9 @@ all_dpa_dfs <- list("ACEi mono" = dpa_df_ace, "ACEi + Diuretics" = dpa_df_ace_di
                     "MRA mono" = dpa_df_mra, "MRA + Diuretics" = dpa_df_mra_diur,
                     "SGLT-2 mono" = dpa_df_sglt, "SGLT-2 + Diuretics" = dpa_df_sglt_diur)
 
-write_xlsx(all_dpa_dfs, paste0("DPA_all.xlsx"))
+write_xlsx(all_dpa_dfs, paste0("results/disproportionality/DPA_all.xlsx"))
 
-### Load DPA results for plots -----
-all_dpa_dfs <- lapply(readxl::excel_sheets("results/disproportionality/DPA_all.xlsx"),
-                      function(x) data.table::as.data.table(readxl::read_excel("results/disproportionality/DPA_all.xlsx", sheet = x)))
-
-names(all_dpa_dfs) <- readxl::excel_sheets("results/disproportionality/DPA_all.xlsx")
-
-dpa_df_ace       <- all_dpa_dfs[["ACEi mono"]]
-dpa_df_ace_diur  <- all_dpa_dfs[["ACEi + Diuretics"]]
-dpa_df_arb       <- all_dpa_dfs[["ARB mono"]]
-dpa_df_arb_diur  <- all_dpa_dfs[["ARB + Diuretics"]]
-dpa_df_arni      <- all_dpa_dfs[["ARNI mono"]]
-dpa_df_arni_diur <- all_dpa_dfs[["ARNI + Diuretics"]]
-dpa_df_beta      <- all_dpa_dfs[["Beta-blockers mono"]]
-dpa_df_beta_diur <- all_dpa_dfs[["Beta-blockers + Diuretics"]]
-dpa_df_mra       <- all_dpa_dfs[["MRA mono"]]
-dpa_df_mra_diur  <- all_dpa_dfs[["MRA + Diuretics"]]
-dpa_df_sglt      <- all_dpa_dfs[["SGLT-2 mono"]]
-dpa_df_sglt_diur <- all_dpa_dfs[["SGLT-2 + Diuretics"]]
-
-### Plots -----
+## Plots -----
 p_ace_mono <- render_forest2(dpa_df_ace, index = "IC", facet_v = "event", nested = "nested")
 p_ace_diur <- render_forest2(dpa_df_ace_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
 p_ace <- p_ace_mono / p_ace_diur

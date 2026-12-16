@@ -6,6 +6,7 @@
 # Download -------
 # Download DiAna package
 # devtools::install_github("fusarolimichele/DiAna_package")
+
 # Packages -------
 library(DiAna)
 library(readxl)
@@ -31,19 +32,6 @@ import_ATC()
 
 # De-duplication by event date, sex, age, weight, adverse events, and suspected drugs
 Demo <- Demo[RB_duplicates_only_susp == FALSE]
-
-#path <- paste0(here::here(), "/projects/Diuretici paper/")
-
-# Add continents to Demo and keep only US reports
-
-# countries <- setDT(read.csv2(paste0(here::here(), "/external_sources/Countries.csv")))
-# countries <- countries[, .(Continent_Name, Country_Name)]
-# colnames(countries) <- c("continent", "reporter_country")
-# countries <- countries[!is.na(reporter_country)]
-# countries <- distinct(countries)
-# Demo <- left_join(Demo, countries)
-# cont <- c("North America", "Africa", "Oceania", "Europe", "Asia", "South America", "Antarctica")
-
 Reac <- Reac[primaryid %in% Demo$primaryid]
 Drug <- Drug[primaryid %in% Demo$primaryid]
 Indi <- Indi[primaryid %in% Demo$primaryid]
@@ -53,14 +41,14 @@ Ther <- Ther[primaryid %in% Demo$primaryid]
 # -----
 
 # Cases selection -----
-# Heart failure indication -----------------------------------------------------
+# Heart failure indication -----
 smqs <- extractSMQ(Narrow = FALSE)
 SMQs_selected <- list("cardiac failure" = as.list(smqs[["Cardiac failure (SMQ)"]]))
 indi_pt_selected <- unique(unlist(flatten(SMQs_selected)))
 pids_indi <- unique(Indi[indi_pt %in% indi_pt_selected]$primaryid)
 
-# Drugs selection --------------------------------------------------------------
-## Diuretics -------------------------------------------------------------------
+# Drugs selection -----
+## Diuretics -----
 diuretics <- c("furosemide",
                "piretanide",
                "torasemide",
@@ -73,7 +61,7 @@ pids_diuretics      <- unique(Drug[substance %in% diuretics]$primaryid)
 # Indi
 pids_diuretics_indi <- unique(Drug[substance %in% diuretics & primaryid %in% pids_indi]$primaryid)
 
-## Guideline-directed medical therapy (GDMT)------------------------------------
+## Guideline-directed medical therapy (GDMT) -----
 # Defination of ARNI class
 pids_sacubitril <- unique(Drug[substance == "sacubitril"]$primaryid)
 pids_valsartan  <- unique(Drug[substance == "valsartan"]$primaryid)
@@ -179,12 +167,12 @@ all_drugs <- c(diuretics, all_GDMT)
 pids_diuretic_GDMT      <- unique(intersect(pids_diuretics, pids_GDMT))
 pids_diuretic_GDMT_indi <- unique(intersect(pids_diuretic_GDMT, pids_indi))
 
-# Reac selection --------------------------------------------------------------
+# Reac selection -----
 smqs_broad  <- extractSMQ(Narrow = FALSE)
 smqs_narrow <- extractSMQ(Narrow = TRUE)
 
-## Cardiac arrhythmias ---------------------------------------------------------
-### Broad extraction with exclusions ---------------------------------------------
+## Cardiac arrhythmias -----
+### Broad extraction with exclusions -----
 SMQs_selected_A_broad <- as.list(smqs_broad$`Cardiac arrhythmias (SMQ)`)
 
 # Narrow SMQ extraction 
@@ -253,15 +241,6 @@ event_syn_final <- setdiff(event_syn, c(event_arr, event_ren))
 
 all_pt <- unique(c(event_arr_final, event_ren_final, event_syn_final))
 
-# writexl::write_xlsx(
-#   list(
-#     "ARR" = data.frame(Term = unlist(event_arr_final)),
-#     "REN" = data.frame(Term = unlist(event_ren_final)),
-#     "SYN" = data.frame(Term = unlist(event_syn_final))
-#   ),
-#   path = "pt_definitivi_2.xlsx"
-# )
-
 # Raw
 temp         <- left_join(Reac[primaryid %in% pids_diuretic_GDMT], 
                           Drug[primaryid %in% pids_diuretic_GDMT])
@@ -274,7 +253,7 @@ pt_reac_indi <- unique(temp_indi[pt %in% all_pt][,.N,by = pt][order(-N)])
 # -----
 
 # Descriptive analysis -----
-# Descriptive over full cases and CF cases ------------------------------------------------
+# Descriptive over full cases and HF cases ------------------------------------------------
 descriptive(pids_cases = pids_diuretics, drug = diuretics, file_name = paste0("results/descriptive/descriptive_diur.xlsx"))
 descriptive(pids_cases = pids_diuretics_indi, drug = diuretics, file_name = paste0("results/descriptive/descriptive_diur_indi.xlsx"))
 descriptive(pids_cases = pids_diuretic_GDMT, drug = diuretics, file_name = paste0("results/descriptive/descriptive_diur_GDMT.xlsx"))
@@ -316,8 +295,8 @@ GDMT_combinations_indi <- GDMT_class_list_indi[
         order(n_classes, -n_primaryid)][
           , percentage := round((n_primaryid / sum(n_primaryid)) * 100, 2)]
 
-# write_xlsx(GDMT_combinations, paste0(path, "diuretic_concomitant_GDMT_classes_combinations.xlsx"))
-# write_xlsx(GDMT_combinations_indi, paste0(path, "diuretic_concomitant_GDMT_classes_combinations_indi.xlsx"))
+write_xlsx(GDMT_combinations, paste0("results/descriptive/diuretic_concomitant_GDMT_classes_combinations.xlsx"))
+write_xlsx(GDMT_combinations_indi, paste0("results/descriptive/diuretic_concomitant_GDMT_classes_combinations_indi.xlsx"))
 
 ## Full GDMT classes concomitant with diuretics ----
 # Raw
@@ -342,8 +321,8 @@ GDMT_classes_full_indi <- Drug_GDMT_indi[
     order(-N)][
       , percentage := round((N / uniqueN(pids_diuretic_GDMT_indi)) * 100, 2)]
 
-# write_xlsx(GDMT_classes_full, paste0(path, "diuretic_concomitant_GDMT_classes_full.xlsx"))
-# write_xlsx(GDMT_classes_full_indi, paste0(path, "diuretic_concomitant_GDMT_classes_full_indi.xlsx"))
+write_xlsx(GDMT_classes_full, paste0("results/descriptive/diuretic_concomitant_GDMT_classes_full.xlsx"))
+write_xlsx(GDMT_classes_full_indi, paste0("results/descriptive/diuretic_concomitant_GDMT_classes_full_indi.xlsx"))
 
 ## GDMT substances concomitant with diuretics ----
 # Raw
@@ -374,8 +353,8 @@ concomitant_perc_indi <- concomitant_indi[
     , percentage := round((N / total_concomitant_primaryid_indi) * 100, 2)][
       order(-N)]
 
-# write_xlsx(concomitant_perc, paste0(path, "diuretic_concomitant_GDMT_drugs.xlsx"))
-# write_xlsx(concomitant_perc_indi, paste0(path, "diuretic_concomitant_GDMT_drugs_indi.xlsx"))
+write_xlsx(concomitant_perc, paste0("results/descriptive/diuretic_concomitant_GDMT_drugs.xlsx"))
+write_xlsx(concomitant_perc_indi, paste0("results/descriptive/diuretic_concomitant_GDMT_drugs_indi.xlsx"))
 
 ## Number of concomitant GDMT classes with diuretics ----
 # Raw
@@ -402,14 +381,14 @@ summary_counts_indi <- data.table(
         sum(class_counts_indi$n_classes > 4)))[
           , percentage := round((N / total_patients_indi) * 100, 2)]
 
-# write_xlsx(combo_counts, paste0(path,"combo_classes_frequencies.xlsx"))
-# write_xlsx(combo_counts_indi, paste0(path, "combo_classes_frequencies_indi.xlsx"))
-# write_xlsx(GDMT_combinations, paste0(path, "GDMT_combinations_with_diuretics.xlsx"))
-# write_xlsx(GDMT_combinations_indi, paste0(path, "GDMT_combinations_with_diuretics_indi.xlsx"))
-# write_xlsx(concomitant_perc, paste0(path, "diuretic_concomitant_GDMT_substances.xlsx"))
-# write_xlsx(concomitant_perc_indi, paste0(path, "diuretic_concomitant_GDMT_substances_indi.xlsx"))
-# write_xlsx(summary_counts, paste0(path, "diuretic_number_GDMT_classes.xlsx"))
-# write_xlsx(summary_counts_indi, paste0(path, "diuretic_number_GDMT_classes_indi.xlsx"))
+write_xlsx(combo_counts, paste0(path,"combo_classes_frequencies.xlsx"))
+write_xlsx(combo_counts_indi, paste0("results/descriptive/combo_classes_frequencies_indi.xlsx"))
+write_xlsx(GDMT_combinations, paste0("results/descriptive/GDMT_combinations_with_diuretics.xlsx"))
+write_xlsx(GDMT_combinations_indi, paste0("results/descriptive/GDMT_combinations_with_diuretics_indi.xlsx"))
+write_xlsx(concomitant_perc, paste0("results/descriptive/diuretic_concomitant_GDMT_substances.xlsx"))
+write_xlsx(concomitant_perc_indi, paste0("results/descriptive/diuretic_concomitant_GDMT_substances_indi.xlsx"))
+write_xlsx(summary_counts, paste0("results/descriptive/diuretic_number_GDMT_classes.xlsx"))
+write_xlsx(summary_counts_indi, paste0("results/descriptive/diuretic_number_GDMT_classes_indi.xlsx"))
 
 # ADRs and Comorbidities descriptives -----
 ## Reports with at least one selected event ----
@@ -519,13 +498,13 @@ events_summary <- data.table(
   percentage = c(round((length(report_selected_events_indi) / length(pids_diuretic_GDMT_indi)) * 100, 2),
                  round(percent_selected, 2)))
 
-write_xlsx(df_events, paste0(path, "percentage_of_events_of_interest.xlsx"))
-write_xlsx(df_freq_ADR, paste0(path, "frequency_of_ADRs.xlsx"))
-write_xlsx(reac_reporter, paste0(path, "type_of_reporter_per_reaction.xlsx"))
-write_xlsx(reac_reporter_arr, paste0(path, "type_of_reporter_arrhythmias.xlsx"))
-write_xlsx(reac_reporter_ren, paste0(path, "type_of_reporter_renal_failure.xlsx"))
-write_xlsx(reac_reporter_syn, paste0(path, "type_of_reporter_syncope.xlsx"))
-write_xlsx(events_summary, paste0(path, "events_summary.xlsx"))
+write_xlsx(df_events, paste0("results/descriptive/percentage_of_events_of_interest.xlsx"))
+write_xlsx(df_freq_ADR, paste0("results/descriptive/frequency_of_ADRs.xlsx"))
+write_xlsx(reac_reporter, paste0("results/descriptive/type_of_reporter_per_reaction.xlsx"))
+write_xlsx(reac_reporter_arr, paste0("results/descriptive/type_of_reporter_arrhythmias.xlsx"))
+write_xlsx(reac_reporter_ren, paste0("results/descriptive/type_of_reporter_renal_failure.xlsx"))
+write_xlsx(reac_reporter_syn, paste0("results/descriptive/type_of_reporter_syncope.xlsx"))
+write_xlsx(events_summary, paste0("results/descriptive/events_summary.xlsx"))
 
 ## Full GDMT classes concomitant with diuretics, by reaction ----
 # Raw
@@ -576,12 +555,12 @@ GDMT_classes_full_SYN_indi <- get_GDMT_classes_full(
 write_xlsx(list("Cardiac Arrhythmias" = GDMT_classes_full_AR,
                 "Acute renal failure" = GDMT_classes_full_REN,
                 "Syncope" = GDMT_classes_full_SYN), 
-           paste0(path, "diuretic_concomitant_GDMT_classes_full_by_reaction.xlsx"))
+           paste0("results/descriptive/diuretic_concomitant_GDMT_classes_full_by_reaction.xlsx"))
 
 write_xlsx(list("Cardiac Arrhythmias" = GDMT_classes_full_AR_indi,
                 "Acute renal failure" = GDMT_classes_full_REN_indi,
                 "Syncope" = GDMT_classes_full_SYN_indi), 
-           paste0 (path, "diuretic_concomitant_GDMT_classes_full_by_reaction_indi.xlsx"))
+           paste0 ("results/descriptive/diuretic_concomitant_GDMT_classes_full_by_reaction_indi.xlsx"))
 
 ## Most frequently reported reactions -----
 event_reported <- merge(
@@ -816,6 +795,6 @@ rm(Drug_GDMT, Drug_GDMT_indi, NGAL, Outc, Reac_temp_indi, Reac_temp_indi2,
    trend_summary, trend_totals)
 
 # Save environment
-save.image(paste0(path, "Descriptive_analysis.RData"))
+save.image(paste0("results/descriptive/Descriptive_analysis.RData"))
 
 #  -----
