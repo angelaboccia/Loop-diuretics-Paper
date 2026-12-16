@@ -290,13 +290,13 @@ reac_selected <- list(
 
 ## Drugs ------
 Drug_temp <- copy(Drug_GDMT_source)
-Drug_temp[substance %in% diuretics, substance := "Diuretics"]
+Drug_temp[substance %in% diuretics,      substance := "Diuretics"]
 Drug_temp[substance %in% ace_inhibitors, substance := "ACEi"]
-Drug_temp[substance %in% arb,       substance := "ARB"]
-Drug_temp[substance %in% arni,      substance := "ARNI"]
-Drug_temp[substance %in% beta_blockers, substance := "Beta-blockers"]
-Drug_temp[substance %in% mra,       substance := "MRA"]
-Drug_temp[substance %in% sglt,      substance := "SGLT-2"]
+Drug_temp[substance %in% arb,            substance := "ARB"]
+Drug_temp[substance %in% arni,           substance := "ARNI"]
+Drug_temp[substance %in% beta_blockers,  substance := "Beta-blockers"]
+Drug_temp[substance %in% mra,            substance := "MRA"]
+Drug_temp[substance %in% sglt,           substance := "SGLT-2"]
 
 Drug_temp[primaryid %in% pids_diuretic_ace  & substance %in% c("Diuretics", "ACEi"),          substance := "Diuretics + ACEi"]
 Drug_temp[primaryid %in% pids_diuretic_arb  & substance %in% c("Diuretics", "ARB"),           substance := "Diuretics + ARB"]

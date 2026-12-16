@@ -224,6 +224,7 @@ pt_excluded <- setdiff(SMQs_selected_A, c(
   "ventricular parasystole",
   "withdrawal arrhythmia"
 ))
+
 exclude_arr <- list(pt_excluded)
 event_arr <- setdiff(unique(unlist(flatten(SMQs_selected_A))), exclude_arr)
 
