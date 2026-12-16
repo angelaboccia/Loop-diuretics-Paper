@@ -501,7 +501,7 @@ p_sglt_mono <- render_forest2(dpa_df_sglt, index = "IC", facet_v = "event", nest
 p_sglt_diur <- render_forest2(dpa_df_sglt_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
 p_sglt <- p_sglt_mono / p_sglt_diur
 
-#### Save plots -----
+### Save plots -----
 plots <- list(ace = p_ace, arb = p_arb, arni = p_arni, beta = p_beta, mra = p_mra, sglt = p_sglt)
 invisible(mapply(function(p, n) ggsave(paste0("results/disproportionality/plots/DPA_", n, ".png"), 
                                        p, width = 18, height = 11, dpi = 300), plots, names(plots)))
