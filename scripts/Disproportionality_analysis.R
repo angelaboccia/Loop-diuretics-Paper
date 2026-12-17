@@ -607,7 +607,6 @@ all_dpa_dfs <- list("ACEi mono" = dpa_df_ace, "ACEi + Diuretics" = dpa_df_ace_di
 write_xlsx(all_dpa_dfs, paste0("results/disproportionality/DPA_all.xlsx"))
 
 ## Plots -----
-## Plots -----
 p_ace_mono <- render_forest2(dpa_df_ace, index = "IC", facet_v = "event", nested = "nested")
 p_ace_diur <- render_forest2(dpa_df_ace_diur, index = "IC", facet_v = "event", nested = "nested", main = "", mono_df = dpa_df_ace)
 p_ace <- p_ace_mono / p_ace_diur
