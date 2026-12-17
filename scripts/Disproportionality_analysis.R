@@ -77,7 +77,8 @@ render_forest2 <- function(
     facet_v = NA,
     facet_h = NA,
     legend_position = "right",
-    main = "Forest plot for DPA"
+    main = "Forest plot for DPA",
+    mono_df = NULL
 ) {
   
   disproportionality_df <- data.table::copy(disproportionality_df)
@@ -92,6 +93,40 @@ render_forest2 <- function(
     threshold <- custom_threshold
   }
   
+  # Row ordering -----
+  if (all(is.na(levs_row))) {
+    
+    row_levels <- unique(as.character(disproportionality_df[[row]]))
+    
+    levs_row <- c(
+      intersect("Diuretics", row_levels),
+      setdiff(row_levels, "Diuretics")
+    )
+    
+  }
+  
+  disproportionality_df[, (row) := factor(
+    get(row),
+    levels = rev(levs_row)
+  )]
+  
+  # ADR ordering -----
+  if ("event" %in% names(disproportionality_df)) {
+    
+    event_levels <- c(
+      "Cardiac Arrhythmias",
+      "Acute renal failure",
+      "Syncope"
+    )
+    
+    disproportionality_df[, event := factor(
+      event,
+      levels = c(event_levels, setdiff(unique(as.character(event)), event_levels))
+    )]
+    
+  }
+  
+  # Nested groups -----
   if (!identical(nested, FALSE)) {
     
     vals <- disproportionality_df[[nested]]
@@ -115,6 +150,7 @@ render_forest2 <- function(
     
   }
   
+  # Significance -----
   if (!"Bonferroni" %in% names(disproportionality_df)) {
     
     disproportionality_df[, Bonferroni := lower > threshold]
@@ -132,6 +168,73 @@ render_forest2 <- function(
                           )
   ]
   
+  # Combination exceeding both individual classes -----
+  disproportionality_df[, Higher_combination := FALSE]
+  
+  if (!is.null(mono_df)) {
+    
+    mono_df <- data.table::copy(mono_df)
+    
+    mono_df[, median_mono := .SD[[1]], .SDcols = paste0(index, "_median")]
+    
+    # Match combination and single-class restrictions
+    restriction_map <- c(
+      "Full classes"                   = "Full classes",
+      "HF indication"                  = "HF indication",
+      "One GDMT class"                 = "Isolated classes",
+      "One GDMT class & HF indication" = "Isolated classes & HF indication"
+    )
+    
+    for (i in seq_len(nrow(disproportionality_df))) {
+      
+      current_event  <- as.character(disproportionality_df$event[i])
+      current_nested <- as.character(disproportionality_df$nested[i])
+      current_drug   <- as.character(disproportionality_df$substance[i])
+      current_median <- disproportionality_df$median[i]
+      
+      # Identify corresponding single classes
+      pillar <- sub("^Diuretics \\+ ", "", current_drug)
+      
+      if (identical(pillar, current_drug)) next
+      
+      mono_nested <- unname(restriction_map[current_nested])
+      
+      if (is.na(mono_nested)) next
+      
+      # Extract corresponding single-class estimates
+      mono_diur <- mono_df[
+        event == current_event &
+          nested == mono_nested &
+          substance == "Diuretics",
+        median_mono
+      ]
+      
+      mono_pillar <- mono_df[
+        event == current_event &
+          nested == mono_nested &
+          substance == pillar,
+        median_mono
+      ]
+      
+      # Compare combination with both individual classes
+      if (length(mono_diur) == 1L &&
+          length(mono_pillar) == 1L &&
+          all(is.finite(c(current_median, mono_diur, mono_pillar)))) {
+        
+        disproportionality_df[i, Higher_combination :=
+                                current_median > max(mono_diur, mono_pillar)]
+        
+      }
+      
+    }
+    
+  }
+  
+  # Highlight only Bonferroni-corrected SDRs
+  disproportionality_df[, Highlight_alpha :=
+                          as.numeric(Higher_combination & Bonferroni)]
+  
+  # Plot -----
   nested_levels <- levels(disproportionality_df$nested_plot)
   
   legend_shapes <- ifelse(
@@ -158,6 +261,24 @@ render_forest2 <- function(
       ),
       position = ggplot2::position_dodge(0.5),
       linewidth = 1,
+      show.legend = FALSE
+    ) +
+    
+    # Red outer ring for higher Bonferroni-corrected combination SDRs
+    ggplot2::geom_point(
+      ggplot2::aes(
+        group = nested_plot,
+        size = ggplot2::stage(
+          start = D_E,
+          after_scale = size + 5
+        ),
+        alpha = Highlight_alpha
+      ),
+      shape = 21,
+      fill = NA,
+      colour = "red",
+      stroke = 1.2,
+      position = ggplot2::position_dodge(0.5),
       show.legend = FALSE
     ) +
     
@@ -198,6 +319,10 @@ render_forest2 <- function(
     
     ggplot2::scale_size_continuous(
       range = c(2.5, 5.5),
+      guide = "none"
+    ) +
+    
+    ggplot2::scale_alpha_identity(
       guide = "none"
     ) +
     
@@ -482,23 +607,29 @@ all_dpa_dfs <- list("ACEi mono" = dpa_df_ace, "ACEi + Diuretics" = dpa_df_ace_di
 write_xlsx(all_dpa_dfs, paste0("results/disproportionality/DPA_all.xlsx"))
 
 ## Plots -----
+## Plots -----
 p_ace_mono <- render_forest2(dpa_df_ace, index = "IC", facet_v = "event", nested = "nested")
-p_ace_diur <- render_forest2(dpa_df_ace_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
+p_ace_diur <- render_forest2(dpa_df_ace_diur, index = "IC", facet_v = "event", nested = "nested", main = "", mono_df = dpa_df_ace)
 p_ace <- p_ace_mono / p_ace_diur
+
 p_arni_mono <- render_forest2(dpa_df_arni, index = "IC", facet_v = "event", nested = "nested")
-p_arni_diur <- render_forest2(dpa_df_arni_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
+p_arni_diur <- render_forest2(dpa_df_arni_diur, index = "IC", facet_v = "event", nested = "nested", main = "", mono_df = dpa_df_arni)
 p_arni <- p_arni_mono / p_arni_diur
+
 p_arb_mono <- render_forest2(dpa_df_arb, index = "IC", facet_v = "event", nested = "nested")
-p_arb_diur <- render_forest2(dpa_df_arb_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
+p_arb_diur <- render_forest2(dpa_df_arb_diur, index = "IC", facet_v = "event", nested = "nested", main = "", mono_df = dpa_df_arb)
 p_arb <- p_arb_mono / p_arb_diur
+
 p_beta_mono <- render_forest2(dpa_df_beta, index = "IC", facet_v = "event", nested = "nested")
-p_beta_diur <- render_forest2(dpa_df_beta_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
+p_beta_diur <- render_forest2(dpa_df_beta_diur, index = "IC", facet_v = "event", nested = "nested", main = "", mono_df = dpa_df_beta)
 p_beta <- p_beta_mono / p_beta_diur
+
 p_mra_mono <- render_forest2(dpa_df_mra, index = "IC", facet_v = "event", nested = "nested")
-p_mra_diur <- render_forest2(dpa_df_mra_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
+p_mra_diur <- render_forest2(dpa_df_mra_diur, index = "IC", facet_v = "event", nested = "nested", main = "", mono_df = dpa_df_mra)
 p_mra <- p_mra_mono / p_mra_diur
+
 p_sglt_mono <- render_forest2(dpa_df_sglt, index = "IC", facet_v = "event", nested = "nested")
-p_sglt_diur <- render_forest2(dpa_df_sglt_diur, index = "IC", facet_v = "event", nested = "nested", main = "")
+p_sglt_diur <- render_forest2(dpa_df_sglt_diur, index = "IC", facet_v = "event", nested = "nested", main = "", mono_df = dpa_df_sglt)
 p_sglt <- p_sglt_mono / p_sglt_diur
 
 ### Save plots -----
