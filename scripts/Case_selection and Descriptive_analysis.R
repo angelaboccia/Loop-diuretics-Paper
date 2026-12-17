@@ -236,8 +236,8 @@ SMQs_selected_C <- list("syncope" = as.list(c("syncope",
 event_syn       <- unique(unlist(flatten(SMQs_selected_C)))
 
 event_arr_final <- setdiff(event_arr, c(event_ren, event_syn))
-event_ren_final <- setdiff(event_ren, c(event_arr, event_syn))
-event_syn_final <- setdiff(event_syn, c(event_arr, event_ren))
+event_ren_final <- setdiff(event_ren, c(event_arr_final, event_syn))
+event_syn_final <- setdiff(event_syn, c(event_arr_final, event_ren_final))
 
 all_pt <- unique(c(event_arr_final, event_ren_final, event_syn_final))
 
@@ -250,6 +250,7 @@ temp_indi    <- left_join(Reac[primaryid %in% pids_diuretic_GDMT_indi],
                           Drug[primaryid %in% pids_diuretic_GDMT_indi])
 pt_reac_indi <- unique(temp_indi[pt %in% all_pt][,.N,by = pt][order(-N)])
 
+c(event_arr_final, event_ren_final, event_syn_final)
 # -----
 
 # Descriptive analysis -----
