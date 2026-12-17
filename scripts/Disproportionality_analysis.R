@@ -2,6 +2,7 @@
 
 # Disproportionality analysis -----
 dir.create("results/disproportionality/plots", recursive = TRUE, showWarnings = FALSE)
+
 ## Helpers -----
 add_dpa_bonferroni <- function(disproportionality_df, index = "IC", group = "nested", m = NULL) {
   

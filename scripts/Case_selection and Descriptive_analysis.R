@@ -63,7 +63,7 @@ pids_diuretics      <- unique(Drug[substance %in% diuretics]$primaryid)
 pids_diuretics_indi <- unique(Drug[substance %in% diuretics & primaryid %in% pids_indi]$primaryid)
 
 ## Guideline-directed medical therapy (GDMT) -----
-# Defination of ARNI class
+# Definition of ARNI class
 pids_sacubitril <- unique(Drug[substance == "sacubitril"]$primaryid)
 pids_valsartan  <- unique(Drug[substance == "valsartan"]$primaryid)
 pids_arni       <- intersect(pids_sacubitril, pids_valsartan)
@@ -594,7 +594,7 @@ event_reported_pt <- Reac[
     order(-N)][
       , percentage := round((N / uniqueN(pids_diuretic_GDMT_indi)) * 100, 2)]
 
-## Comorbidities ----------------------------------------------------------------
+## Comorbidities -----
 indi_seq <- if ("indi_drug_seq" %in% names(Indi)) "indi_drug_seq" else "drug_seq"
 temp <- left_join(Drug_GDMT_source[primaryid %in% pids_diuretic_GDMT_indi],
                   Indi[primaryid %in% pids_diuretic_GDMT_indi],

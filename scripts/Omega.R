@@ -5,6 +5,7 @@ library(PVomega)
 
 # Omega analysis -----
 dir.create("results/omega/plots", recursive = TRUE, showWarnings = FALSE)
+
 ## Helpers -----
 run_omega_by_availability <- function(drug1_selected, drug2_selected,
                                       reac_selected, temp_drug, temp_reac,
