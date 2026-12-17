@@ -1,6 +1,7 @@
 # You need to run 'Cases selection and Descriptive analysis.R' script before running this script
 
 # Disproportionality analysis -----
+dir.create("results/disproportionality/plots", recursive = TRUE, showWarnings = FALSE)
 ## Helpers -----
 add_dpa_bonferroni <- function(disproportionality_df, index = "IC", group = "nested", m = NULL) {
   
@@ -191,6 +192,7 @@ render_forest2 <- function(
       current_nested <- as.character(disproportionality_df$nested[i])
       current_drug   <- as.character(disproportionality_df$substance[i])
       current_median <- disproportionality_df$median[i]
+      current_year   <- disproportionality_df$start_year[i]
       
       # Identify corresponding single classes
       pillar <- sub("^(Diuretics|Diur\\.)\\s*\\+\\s*", "", current_drug)
@@ -205,6 +207,7 @@ render_forest2 <- function(
       mono_diur <- mono_df[
         event == current_event &
           nested == mono_nested &
+          start_year == current_year &
           substance == "Diuretics",
         median_mono
       ]
@@ -212,6 +215,7 @@ render_forest2 <- function(
       mono_pillar <- mono_df[
         event == current_event &
           nested == mono_nested &
+          start_year == current_year &
           substance == pillar,
         median_mono
       ]
@@ -496,10 +500,11 @@ restrictions_c <- list(
 
 ## DPAs -----
 ### Compute DPAs -----
+# Use the same availability year for the individual classes and their combination
 # ACE
 dpa_df_ace <- run_dpa_by_availability(
   drug_selected_ace, reac_selected, Drug_temp, Reac_temp, restrictions,
-  availability_years = c("Diuretics" = 1966, "ACEi" = 1981), demo = Demo)
+  availability_years = c("Diuretics" = 1981, "ACEi" = 1981), demo = Demo)
 
 write_xlsx(dpa_df_ace, paste0("results/disproportionality/DPA_ace.xlsx"))
 
@@ -513,7 +518,7 @@ write_xlsx(dpa_df_ace_diur, paste0("results/disproportionality/DPA_ace_diur.xlsx
 # ARNi
 dpa_df_arni <- run_dpa_by_availability(
   drug_selected_arni, reac_selected, Drug_temp, Reac_temp, restrictions,
-  availability_years = c("Diuretics" = 1966, "ARNI" = 2015), demo = Demo)
+  availability_years = c("Diuretics" = 2015, "ARNI" = 2015), demo = Demo)
 
 write_xlsx(dpa_df_arni, paste0("results/disproportionality/DPA_arni.xlsx"))
 
@@ -527,7 +532,7 @@ write_xlsx(dpa_df_arni_diur, paste0("results/disproportionality/DPA_arni_diur.xl
 # ARB
 dpa_df_arb <- run_dpa_by_availability(
   drug_selected_arb, reac_selected, Drug_temp, Reac_temp, restrictions,
-  availability_years = c("Diuretics" = 1966, "ARB" = 1996), demo = Demo)
+  availability_years = c("Diuretics" = 1996, "ARB" = 1996), demo = Demo)
 
 write_xlsx(dpa_df_arb, paste0("results/disproportionality/DPA_arb.xlsx"))
 
@@ -541,7 +546,7 @@ write_xlsx(dpa_df_arb_diur, paste0("results/disproportionality/DPA_arb_diur.xlsx
 # Beta-blockers
 dpa_df_beta <- run_dpa_by_availability(
   drug_selected_beta, reac_selected, Drug_temp, Reac_temp, restrictions,
-  availability_years = c("Diuretics" = 1966, "Beta-blockers" = 1978), demo = Demo)
+  availability_years = c("Diuretics" = 1978, "Beta-blockers" = 1978), demo = Demo)
 
 write_xlsx(dpa_df_beta, paste0("results/disproportionality/DPA_beta.xlsx"))
 
@@ -555,7 +560,7 @@ write_xlsx(dpa_df_beta_diur, paste0("results/disproportionality/DPA_beta_diur.xl
 # MRA
 dpa_df_mra <- run_dpa_by_availability(
   drug_selected_mra, reac_selected, Drug_temp, Reac_temp, restrictions,
-  availability_years = c("Diuretics" = 1966, "MRA" = 1960), demo = Demo)
+  availability_years = c("Diuretics" = 1966, "MRA" = 1966), demo = Demo)
 
 write_xlsx(dpa_df_mra, paste0("results/disproportionality/DPA_mra.xlsx"))
 
@@ -569,7 +574,7 @@ write_xlsx(dpa_df_mra_diur, paste0("results/disproportionality/DPA_mra_diur.xlsx
 # SGLT-2
 dpa_df_sglt <- run_dpa_by_availability(
   drug_selected_sglt, reac_selected, Drug_temp, Reac_temp, restrictions,
-  availability_years = c("Diuretics" = 1966, "SGLT-2" = 2013), demo = Demo)
+  availability_years = c("Diuretics" = 2013, "SGLT-2" = 2013), demo = Demo)
 
 write_xlsx(dpa_df_sglt, paste0("results/disproportionality/DPA_sglt.xlsx"))
 
@@ -635,5 +640,7 @@ p_sglt <- p_sglt_mono / p_sglt_diur
 plots <- list(ace = p_ace, arb = p_arb, arni = p_arni, beta = p_beta, mra = p_mra, sglt = p_sglt)
 invisible(mapply(function(p, n) ggsave(paste0("results/disproportionality/plots/DPA_", n, ".png"), 
                                        p, width = 18, height = 11, dpi = 300), plots, names(plots)))
+
+capture.output(sessionInfo(), file = "results/disproportionality/sessionInfo.txt")
 
 # -----

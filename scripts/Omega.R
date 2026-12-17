@@ -4,6 +4,7 @@
 library(PVomega)
 
 # Omega analysis -----
+dir.create("results/omega/plots", recursive = TRUE, showWarnings = FALSE)
 ## Helpers -----
 run_omega_by_availability <- function(drug1_selected, drug2_selected,
                                       reac_selected, temp_drug, temp_reac,
@@ -148,11 +149,6 @@ render_forest_omega <- function(
       drop = FALSE
     ) +
     
-    ggplot2::scale_size_continuous(
-      range = c(2.5, 5.5),
-      guide = "none"
-    ) +
-    
     ggplot2::scale_discrete_manual(
       aesthetics = "stroke",
       values = c(
@@ -283,8 +279,7 @@ omega_df_ace_diur <- run_omega_by_availability(
   Drug_temp, Reac_temp, restrictions,
   availability_year = 1981, demo = Demo)
 
-path <- paste0(here::here(), "/projects/Diuretici paper/")
-writexl::write_xlsx(omega_df_ace_diur, paste0("Omega_ace_diur.xlsx"))
+writexl::write_xlsx(omega_df_ace_diur, paste0("results/omega/Omega_ace_diur.xlsx"))
 
 # ARNi + Diur
 omega_df_arni_diur <- run_omega_by_availability(
@@ -292,7 +287,7 @@ omega_df_arni_diur <- run_omega_by_availability(
   Drug_temp, Reac_temp, restrictions,
   availability_year = 2015, demo = Demo)
 
-writexl::write_xlsx(omega_df_arni_diur, paste0("Omega_arni_diur.xlsx"))
+writexl::write_xlsx(omega_df_arni_diur, paste0("results/omega/Omega_arni_diur.xlsx"))
 
 # ARB + Diur
 omega_df_arb_diur <- run_omega_by_availability(
@@ -300,7 +295,7 @@ omega_df_arb_diur <- run_omega_by_availability(
   Drug_temp, Reac_temp, restrictions,
   availability_year = 1996, demo = Demo)
 
-writexl::write_xlsx(omega_df_arb_diur, paste0("Omega_arb_diur.xlsx"))
+writexl::write_xlsx(omega_df_arb_diur, paste0("results/omega/Omega_arb_diur.xlsx"))
 
 # Beta-blockers + Diur
 omega_df_beta_diur <- run_omega_by_availability(
@@ -308,7 +303,7 @@ omega_df_beta_diur <- run_omega_by_availability(
   Drug_temp, Reac_temp, restrictions,
   availability_year = 1978, demo = Demo)
 
-writexl::write_xlsx(omega_df_beta_diur, paste0("Omega_beta_diur.xlsx"))
+writexl::write_xlsx(omega_df_beta_diur, paste0("results/omega/Omega_beta_diur.xlsx"))
 
 # MRA + Diur
 omega_df_mra_diur <- run_omega_by_availability(
@@ -316,7 +311,7 @@ omega_df_mra_diur <- run_omega_by_availability(
   Drug_temp, Reac_temp, restrictions,
   availability_year = 1966, demo = Demo)
 
-writexl::write_xlsx(omega_df_mra_diur, paste0("Omega_mra_diur.xlsx"))
+writexl::write_xlsx(omega_df_mra_diur, paste0("results/omega/Omega_mra_diur.xlsx"))
 
 # SGLT-2 + Diur
 omega_df_sglt_diur <- run_omega_by_availability(
@@ -324,7 +319,7 @@ omega_df_sglt_diur <- run_omega_by_availability(
   Drug_temp, Reac_temp, restrictions,
   availability_year = 2013, demo = Demo)
 
-writexl::write_xlsx(omega_df_sglt_diur, paste0("Omega_sglt_diur.xlsx"))
+writexl::write_xlsx(omega_df_sglt_diur, paste0("results/omega/Omega_sglt_diur.xlsx"))
 
 
 ## Plots -----
@@ -346,7 +341,7 @@ all_omega_dfs <- list("ACEi + Diuretics" = omega_df_ace_diur,
                       "MRA + Diuretics" = omega_df_mra_diur,
                       "SGLT-2 + Diuretics" = omega_df_sglt_diur )
 
-writexl::write_xlsx(all_omega_dfs, paste0("Omega_all.xlsx"))
+writexl::write_xlsx(all_omega_dfs, paste0("results/omega/Omega_all.xlsx"))
 
 ### Compute plots -----
 # Common point size scale across all combinations
@@ -411,5 +406,7 @@ p_omega_all <- patchwork::wrap_plots(plots, ncol = 3, nrow = 2, guides = "collec
   ggplot2::theme(legend.position = "bottom", plot.margin = ggplot2::margin(5, 12, 5, 12, unit = "mm"))
 
 ggplot2::ggsave("results/omega/plots/Omega_all.png", p_omega_all, width = 18, height = 10, dpi = 300)
+
+capture.output(sessionInfo(), file = "results/omega/sessionInfo.txt")
 
 # -----

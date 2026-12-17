@@ -18,6 +18,7 @@ library(patchwork)
 library(data.table)
 
 # Data -------
+dir.create("results/descriptive", recursive = TRUE, showWarnings = FALSE)
 # setup_DiAna("25Q3") # only if you don't have 25Q3 FAERS data yet.
 
 # Import data
@@ -81,7 +82,7 @@ sglt           <- c("dapagliflozin", "empagliflozin", "canagliflozin")
 
 all_GDMT <- c(ace_inhibitors, arb, beta_blockers, mra, arni, sglt)
 
-pids_GDMT               <- unique(Drug[substance %in% all_GDMT, ]$primaryid)
+pids_GDMT               <- unique(Drug_GDMT_source[substance %in% all_GDMT, ]$primaryid)
 pids_GDMT_indi          <- unique(intersect(pids_GDMT, pids_indi))
 
 ### Pids classes GDMT and pids diuretics and only one GDMT ---------------------
@@ -99,12 +100,12 @@ for (class_name in names(GDMT_classes)) {
   Drug_GDMT[substance %in% GDMT_classes[[class_name]], class := class_name]
 }
 Drug_GDMT <- Drug_GDMT%>%
-  na.omit()
+  na.omit(cols = c("primaryid", "substance", "class"))
 for (class_name in names(GDMT_classes)) {
   Drug_GDMT_indi[substance %in% GDMT_classes[[class_name]], class := class_name]
 }
 Drug_GDMT_indi <- Drug_GDMT_indi %>%
-  na.omit()
+  na.omit(cols = c("primaryid", "substance", "class"))
 
 # Raw
 GDMT_class_count <- Drug_GDMT[, .(n_classes = uniqueN(class)), by = primaryid]
@@ -188,7 +189,7 @@ SMQs_selected_A_narrow <- list("arrhythmias narrow"                      = as.li
 SMQs_selected_A <- c(SMQs_selected_A_broad, SMQs_selected_A_narrow)
 
 # exclude
-pt_excluded <- setdiff(SMQs_selected_A, c(
+pt_excluded <- c(
   "atrial conduction time prolongation",
   "atrial parasystole",
   "atrioventricular block first degree",
@@ -211,9 +212,9 @@ pt_excluded <- setdiff(SMQs_selected_A, c(
   "ventricular hyperexcitability",
   "ventricular parasystole",
   "withdrawal arrhythmia"
-))
+)
 
-exclude_arr <- list(pt_excluded)
+exclude_arr <- tolower(pt_excluded)
 event_arr <- setdiff(unique(unlist(flatten(SMQs_selected_A))), exclude_arr)
 
 ## Acute renal failure -----
@@ -241,16 +242,22 @@ event_syn_final <- setdiff(event_syn, c(event_arr_final, event_ren_final))
 
 all_pt <- unique(c(event_arr_final, event_ren_final, event_syn_final))
 
-# Raw
-temp         <- left_join(Reac[primaryid %in% pids_diuretic_GDMT], 
-                          Drug[primaryid %in% pids_diuretic_GDMT])
-pt_reac      <- unique(temp[pt %in% all_pt][, .N,by= pt][order(-N)])
-# Indi
-temp_indi    <- left_join(Reac[primaryid %in% pids_diuretic_GDMT_indi],
-                          Drug[primaryid %in% pids_diuretic_GDMT_indi])
-pt_reac_indi <- unique(temp_indi[pt %in% all_pt][,.N,by = pt][order(-N)])
+stopifnot(length(intersect(tolower(event_arr_final), exclude_arr)) == 0,
+          setequal(event_syn_final, event_syn),
+          length(all_pt) == length(c(event_arr_final, event_ren_final, event_syn_final)))
 
-c(event_arr_final, event_ren_final, event_syn_final)
+write_xlsx(list("Cardiac arrhythmias" = data.frame(PT = event_arr_final),
+                "Acute renal failure" = data.frame(PT = event_ren_final),
+                "Syncope" = data.frame(PT = event_syn_final)),
+           paste0("results/descriptive/selected_ADR_terms.xlsx"))
+
+# Raw
+pt_reac      <- Reac[primaryid %in% pids_diuretic_GDMT & pt %in% all_pt,
+                     .(N = uniqueN(primaryid)), by = pt][order(-N)]
+# Indi
+pt_reac_indi <- Reac[primaryid %in% pids_diuretic_GDMT_indi & pt %in% all_pt,
+                     .(N = uniqueN(primaryid)), by = pt][order(-N)]
+
 # -----
 
 # Descriptive analysis -----
@@ -382,7 +389,7 @@ summary_counts_indi <- data.table(
         sum(class_counts_indi$n_classes > 4)))[
           , percentage := round((N / total_patients_indi) * 100, 2)]
 
-write_xlsx(combo_counts, paste0(path,"combo_classes_frequencies.xlsx"))
+write_xlsx(combo_counts, paste0("results/descriptive/combo_classes_frequencies.xlsx"))
 write_xlsx(combo_counts_indi, paste0("results/descriptive/combo_classes_frequencies_indi.xlsx"))
 write_xlsx(GDMT_combinations, paste0("results/descriptive/GDMT_combinations_with_diuretics.xlsx"))
 write_xlsx(GDMT_combinations_indi, paste0("results/descriptive/GDMT_combinations_with_diuretics_indi.xlsx"))
@@ -588,9 +595,10 @@ event_reported_pt <- Reac[
       , percentage := round((N / uniqueN(pids_diuretic_GDMT_indi)) * 100, 2)]
 
 ## Comorbidities ----------------------------------------------------------------
-temp <- left_join(Drug[primaryid %in% pids_diuretic_GDMT_indi],
+indi_seq <- if ("indi_drug_seq" %in% names(Indi)) "indi_drug_seq" else "drug_seq"
+temp <- left_join(Drug_GDMT_source[primaryid %in% pids_diuretic_GDMT_indi],
                   Indi[primaryid %in% pids_diuretic_GDMT_indi],
-                  by = "primaryid")
+                  by = c("primaryid", "drug_seq" = indi_seq), na_matches = "never")
 
 other_indi <- temp[
   !substance %in% c(diuretics, all_GDMT) &
@@ -676,7 +684,7 @@ plot_trend <- function(data, colors, hide_x = FALSE) {
     scale_color_manual(values = colors) +
     scale_y_continuous(limits = c(0, max(data$N) * 1.1)) +
     labs(
-      x = "Year of submission",
+      x = "Year of initial FDA receipt",
       y = "N° of Reports",
       color = "Treatment group"
     ) +
@@ -741,7 +749,7 @@ ggsave(paste0("results/descriptive/combined_trends.tiff"),
 
 ## Summary of reports over time -----
 trend_summary <- rbindlist(list(
-  copy(df_drugs)[, event := "All ADRs"],
+  copy(df_drugs)[, event := "All reports"],
   copy(df_reac_AR)[, event := "Cardiac Arrhythmias"],
   copy(df_reac_REN)[, event := "Acute renal failure"],
   copy(df_reac_SYN)[, event := "Syncope"]
@@ -768,15 +776,15 @@ write_xlsx(event_reported_pt, paste0("results/descriptive/Most_reported_reac_PT.
 # -----
 
 # Clear & save environment -----
-rm(Drug_GDMT, Drug_GDMT_indi, NGAL, Outc, Reac_temp_indi, Reac_temp_indi2, 
-   SMQs_selected_A_broad, SMQs_selected_A_narrow, Ther, albume, all_drugs, 
-   all_event, all_reac, cerebro, class_counts, class_counts_indi, combined_trend_plot, 
+rm(Drug_GDMT, Drug_GDMT_indi, Outc, Reac_temp_indi, Reac_temp_indi2, 
+   SMQs_selected_A_broad, SMQs_selected_A_narrow, Ther, all_drugs, 
+   all_event, all_reac, class_counts, class_counts_indi, combined_trend_plot, 
    combo_counts, combo_counts_indi, concomitant, concomitant_indi, concomitant_perc, 
-   concomitant_perc_indi, crystal, df_drugs, df_events, df_freq_ADR, df_reac_AR, 
-   df_reac_REN, df_reac_SYN, ecg, event_reported, event_reported_pt, events_summary, 
-   exclude_arr, filter_SMQ_arr, filter_SMQ_ren, flowchart, foetal, heart_rate, kidney, 
-   loc, n_reports, n_reports_indi, n_selected, neonatal, nutrition, other_indi, 
-   palpitations, perc_arr, perc_raw, perc_ren, perc_syn, percent_selected, pids_AR, 
+   concomitant_perc_indi, df_drugs, df_events, df_freq_ADR, df_reac_AR, 
+   df_reac_REN, df_reac_SYN, event_reported, event_reported_pt, events_summary, 
+   exclude_arr, 
+   n_reports, n_reports_indi, n_selected, other_indi, 
+   percent_selected, pids_AR, 
    pids_AR_indi, pids_REN, pids_REN_indi, pids_SYN, pids_SYN_indi, 
    pids_diuretic_ace_one_class, pids_diuretic_ace_one_class_indi, 
    pids_diuretic_arb_one_class, pids_diuretic_arb_one_class_indi, 
@@ -787,15 +795,16 @@ rm(Drug_GDMT, Drug_GDMT_indi, NGAL, Outc, Reac_temp_indi, Reac_temp_indi2,
    pids_diuretic_sglt_one_class_indi, pids_diuretics_indi, pids_diuretics_indi_, 
    pids_one_class, pids_one_class_indi, pids_GDMT_indi_, GDMT_class_list, 
    GDMT_class_list_indi, GDMT_combinations, GDMT_combinations_indi, plot_drugs, 
-   plot_reac_AR, plot_reac_REN, plot_reac_SYN, prote, reac_reporter, 
-   reac_reporter_arr, reac_reporter_ren, reac_reporter_syn, rebound, reflex, 
-   report_arr, report_ren, report_selected_events, report_selected_events_indi, 
-   report_syn, sinus, smqs_broad, smqs_narrow, summary_counts, summary_counts_indi, 
-   svg_txt, sync, temp, temp_indi, total_concomitant_primaryid, 
-   total_concomitant_primaryid_indi, total_patients, total_patients_indi, transplant, 
+   plot_reac_AR, plot_reac_REN, plot_reac_SYN, reac_reporter, 
+   reac_reporter_arr, reac_reporter_ren, reac_reporter_syn, 
+   report_arr, report_ren, report_selected_events_indi, 
+   report_syn, smqs_broad, smqs_narrow, summary_counts, summary_counts_indi, 
+   temp, temp_indi, total_concomitant_primaryid, 
+   total_concomitant_primaryid_indi, total_patients, total_patients_indi, 
    trend_summary, trend_totals)
 
 # Save environment
 save.image(paste0("results/descriptive/Descriptive_analysis.RData"))
+capture.output(sessionInfo(), file = "results/descriptive/sessionInfo.txt")
 
 #  -----
