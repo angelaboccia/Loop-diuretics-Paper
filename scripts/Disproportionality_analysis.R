@@ -193,7 +193,7 @@ render_forest2 <- function(
       current_median <- disproportionality_df$median[i]
       
       # Identify corresponding single classes
-      pillar <- sub("^Diuretics \\+ ", "", current_drug)
+      pillar <- sub("^(Diuretics|Diur\\.)\\s*\\+\\s*", "", current_drug)
       
       if (identical(pillar, current_drug)) next
       
